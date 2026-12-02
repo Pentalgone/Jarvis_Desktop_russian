@@ -14,6 +14,14 @@ KNOWN_SITES = {
     "яндекс": "https://ya.ru", "гугл": "https://www.google.com",
     "почту": "https://mail.google.com", "почта": "https://mail.google.com",
 }
+# Сайты программ на случай, если самой программы на компьютере нет.
+WEB_VERSIONS = {
+    "телеграм": "https://web.telegram.org/a/", "телеграмм": "https://web.telegram.org/a/",
+    "телега": "https://web.telegram.org/a/", "telegram": "https://web.telegram.org/a/",
+    "ватсап": "https://web.whatsapp.com", "вотсап": "https://web.whatsapp.com",
+    "whatsapp": "https://web.whatsapp.com",
+    "дискорд": "https://discord.com/app", "discord": "https://discord.com/app",
+}
 # Разрешены только обычные сайты. Ссылки file: и javascript: сюда не проходят.
 WEB_ADDRESS = re.compile(
     r"^(?:https?://)?(?:[a-zа-яё0-9-]+\.)+[a-zа-яё]{2,}(?::\d+)?(?:[/?#]\S*)?$", re.IGNORECASE
@@ -31,6 +39,11 @@ def resolve_address(address: str) -> str | None:
     if not WEB_ADDRESS.match(cleaned):
         return None
     return cleaned if cleaned.lower().startswith(("http://", "https://")) else f"https://{cleaned}"
+
+
+def web_version(program: str) -> str | None:
+    """Адрес сайта программы. None — у программы нет известной веб-версии."""
+    return WEB_VERSIONS.get(normalize_text(program))
 
 
 def open_address(url: str) -> None:

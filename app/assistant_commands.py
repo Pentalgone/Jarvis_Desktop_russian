@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from app.actions.calculator import calculate
+from app.actions import web_links
 from app.actions.office_documents import DocumentResult, plan_slides
 from app.assistant_reply import ActionProblem, Reply
 from app.about import AUTHOR, AUTHOR_LINK
@@ -132,6 +133,9 @@ class AssistantCommands:
         title = self.computer.open_program(name)
         if title:
             return f"открываю {title}."
+        site = web_links.web_version(name)
+        if site and self.computer.open_website(site):
+            return f"программы «{name}» на этом компьютере нет, открываю веб-версию."
         if self.computer.open_website(name):
             return f"открываю {name}."
         self._had_problem = True

@@ -288,3 +288,27 @@ def test_study_timer_opens_inside_jarvis(make_assistant, phrase):
 def test_names_at_the_start_keep_capital_letter(text, keeps_capital):
     from app.assistant import _starts_with_name
     assert _starts_with_name(text) is keeps_capital
+
+
+@pytest.mark.parametrize(("phrase", "site"), [
+    ("открой телеграм", "https://web.telegram.org/a/"),
+    ("запусти ватсап", "https://web.whatsapp.com"),
+    ("открой дискорд", "https://discord.com/app"),
+])
+def test_missing_messenger_opens_its_web_version(make_assistant, phrase, site):
+    # На чужом компьютере мессенджера может не быть: тогда открывается его сайт.
+    jarvis = make_assistant()
+    opened = []
+    jarvis.computer.open_website = lambda address: opened.append(address) or True
+    reply = jarvis.handle(phrase)
+    assert opened == [site]
+    assert "веб-версию" in reply.text
+
+
+def test_installed_program_does_not_open_web_version(make_assistant):
+    jarvis = make_assistant()
+    jarvis.computer.known_programs["телеграм"] = "Telegram"
+    opened = []
+    jarvis.computer.open_website = lambda address: opened.append(address) or True
+    assert "Telegram" in jarvis.handle("открой телеграм").text
+    assert opened == []
