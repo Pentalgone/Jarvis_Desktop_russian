@@ -1,0 +1,117 @@
+/* Материалы окна: матовое стекло, ниши, объёмные иконки, ярлыки и клавиши. */
+
+/* Форма углов — часть темы: плавная, срезанная, как у брони, или круглая. */
+.glass, .dock, .stage, .agent-hero, .navigation button, dialog, .quiet-button, .solid-button,
+.danger-button, .add-button, .suggestions button, .game-card, .theme-card, .message-user,
+.settings-pages button, .open-palette, .sidebar-agent, .welcome-examples button,
+.shortcuts button, .chip, .agent-card, .app-icon, .key-row input, select, .brain-status, kbd {
+  corner-shape: var(--corner);
+}
+
+/* Матовое стекло. Под цветом лежит размытая копия фона, поэтому складки видны и сквозь
+   панель. Грань сверху слева ловит свет и гаснет к середине. */
+.glass, .dock, dialog:not(.agents, .welcome) {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 7%), transparent 34%) padding-box,
+    linear-gradient(var(--tint), var(--tint)) padding-box,
+    var(--glass) center / cover fixed padding-box,
+    linear-gradient(150deg, var(--edge), var(--line) 30%, var(--line) 68%, var(--line-strong)) border-box;
+}
+.glass {
+  border-radius: var(--radius-large);
+  box-shadow: 0 30px 60px -18px rgb(0 0 0 / 70%), 0 2px 8px rgb(0 0 0 / 30%);
+}
+
+/* Ниша утоплена в окно: тень сверху, светлая кромка снизу и точечная сетка на дне. */
+.stage {
+  position: relative;
+  display: grid;
+  border: 1px solid;
+  border-color: rgb(0 0 0 / 60%) var(--line) var(--line-strong);
+  border-radius: var(--radius-large);
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 44%, rgb(var(--glow) / 13%), transparent 72%),
+    radial-gradient(circle, var(--line-strong) 1px, transparent 1.4px) 0 0 / 20px 20px,
+    color-mix(in srgb, var(--base) 78%, transparent);
+  box-shadow: inset 0 22px 44px rgb(0 0 0 / 62%), inset 0 0 0 1px rgb(0 0 0 / 30%);
+}
+
+/* Цветная объёмная иконка: свет сверху, тень снизу и блик на стекле. */
+.app-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 30%;
+  background:
+    linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 4%) 48%, transparent 50%),
+    linear-gradient(var(--tone-light), var(--tone-dark));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%), inset 0 -1px 1px rgb(0 0 0 / 28%),
+    0 3px 7px rgb(0 0 0 / 42%);
+  color: #fff;
+}
+.app-icon svg {
+  width: 62%;
+  height: 62%;
+  stroke-width: 2.1;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 40%));
+}
+[data-tone="orange"] { --tone-light: #ff9d4d; --tone-dark: #e2500b; }
+[data-tone="red"] { --tone-light: #ff6a5e; --tone-dark: #c91f2c; }
+[data-tone="amber"] { --tone-light: #ffc94a; --tone-dark: #dd8a06; }
+[data-tone="green"] { --tone-light: #55d487; --tone-dark: #168a4f; }
+[data-tone="sky"] { --tone-light: #5cc9f5; --tone-dark: #127fc4; }
+[data-tone="blue"] { --tone-light: #5f97ff; --tone-dark: #2350d8; }
+[data-tone="violet"] { --tone-light: #a583ff; --tone-dark: #6232d6; }
+[data-tone="pink"] { --tone-light: #ff82b8; --tone-dark: #cc2f78; }
+[data-tone="slate"] { --tone-light: #7d8490; --tone-dark: #3d434e; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: rgb(0 0 0 / 42%);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+.chip[data-light="on"] { color: var(--text); }
+.chip[data-light="on"] i { background: var(--accent); box-shadow: 0 0 10px rgb(var(--glow)); }
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-color: var(--line-strong);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 30%);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.card-title { display: flex; align-items: center; gap: 11px; min-height: 30px; }
+.view .card-title h2 { margin: 0; }
+.card-title b {
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.text-button {
+  margin-left: auto;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+.text-button:hover { color: var(--text); }

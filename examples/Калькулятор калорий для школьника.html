@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'">
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор калорий для школьника</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+        font-family: 'Inter', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+    }
+    .calculator {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        width: 100%;
+        max-width: 400px;
+    }
+    h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 30px;
+        font-weight: 600;
+    }
+    .form-group {
+        margin-bottom: 20px;
+    }
+    label {
+        display: block;
+        margin-bottom: 8px;
+        color: #555;
+        font-weight: 500;
+    }
+    input, select {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e1e5e9;
+        border-radius: 10px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+    }
+    input:focus, select:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+    button {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    }
+    .result {
+        margin-top: 25px;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .result-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #667eea;
+        margin: 10px 0;
+    }
+    .result-label {
+        color: #666;
+        font-size: 14px;
+    }
+    .activity-info {
+        font-size: 12px;
+        color: #888;
+        text-align: center;
+        margin-top: 15px;
+        font-style: italic;
+    }
+</style>
+</head>
+<body>
+<div class="calculator">
+    <h1>Калькулятор калорий</h1>
+    
+    <div class="form-group">
+        <label for="age">Возраст (лет)</label>
+        <input type="number" id="age" min="6" max="18" value="12">
+    </div>
+    
+    <div class="form-group">
+        <label for="weight">Вес (кг)</label>
+        <input type="number" id="weight" min="20" max="100" value="45">
+    </div>
+    
+    <div class="form-group">
+        <label for="height">Рост (см)</label>
+        <input type="number" id="height" min="100" max="200" value="155">
+    </div>
+    
+    <div class="form-group">
+        <label for="gender">Пол</label>
+        <select id="gender">
+            <option value="male">Мальчик</option>
+            <option value="female">Девочка</option>
+        </select>
+    </div>
+    
+    <div class="form-group">
+        <label for="activity">Уровень активности</label>
+        <select id="activity">
+            <option value="1.35">Низкий (сидячий образ жизни)</option>
+            <option value="1.5" selected>Средний (умеренные тренировки)</option>
+            <option value="1.7">Высокий (активные тренировки)</option>
+            <option value="1.9">Очень высокий (спортсмен)</option>
+        </select>
+    </div>
+    
+    <button onclick="calculate()">Рассчитать</button>
+    
+    <div class="result" id="result" style="display: none;">
+        <div class="result-label">Рекомендуемая калорийность</div>
+        <div class="result-value" id="calories"></div>
+        <div class="result-label">ккал в день</div>
+    </div>
+    
+    <div class="activity-info">
+        Расчёт по формуле Миффлина-Сан Жеора для подростков
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        const age = parseInt(document.getElementById('age').value);
+        const weight = parseFloat(document.getElementById('weight').value);
+        const height = parseFloat(document.getElementById('height').value);
+        const gender = document.getElementById('gender').value;
+        const activity = parseFloat(document.getElementById('activity').value);
+        
+        let bmr;
+        if (gender === 'male') {
+            bmr = 10 * weight + 6.25 * height - 5 * age + 5;
+        } else {
+            bmr = 10 * weight + 6.25 * height - 5 * age - 161;
+        }
+        
+        const calories = Math.round(bmr * activity);
+        
+        document.getElementById('calories').textContent = calories;
+        document.getElementById('result').style.display = 'block';
+        
+        // Добавляем анимацию появления результата
+        document.getElementById('result').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('result').style.opacity = '1';
+        }, 10);
+    }
+</script>
+</body>
+</html>

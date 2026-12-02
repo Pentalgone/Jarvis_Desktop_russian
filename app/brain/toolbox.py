@@ -1,0 +1,262 @@
+"""Список действий, которые может выбирать ИИ.
+
+Чтобы научить Джарвиса новому действию, добавьте сюда Tool. Если действие
+что-то меняет или отправляет данные в интернет, поставьте changes=True, а если
+раскрывает личные данные — is_private=True.
+"""
+
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable
+
+from app.actions.calculator import calculate
+from app.actions.spreadsheets import CHARTS
+from app.brain.agent import Tool, ToolFailure
+from app.brain.extra_tools import create_extra_tools
+from app.brain.more_tools import create_more_tools
+from app.brain.picture_tools import create_picture_tools, describe_document, text_field
+from app.memory.fact_finder import simplify_fact
+from app.memory.memory_store import REPEAT_TITLES, MemoryStore
+from app.understanding.time_parser import parse_exact_when
+
+MAX_PREVIEW_LENGTH = 200
+
+
+def _shorten(text: str) -> str:
+    return text if len(text) <= MAX_PREVIEW_LENGTH else text[:MAX_PREVIEW_LENGTH] + "…"
+
+
+def _create_program_tools(computer: Any) -> list[Tool]:
+    """Программы, окна и сайты."""
+
+    def open_program(name: str) -> str:
+        title = computer.open_program(name)
+        if not title:
+            raise ToolFailure("такой программы нет на компьютере")
+        return f"Открыта программа {title}"
+
+    def close_program(name: str) -> str:
+        if not computer.close_program(name):
+            raise ToolFailure("открытых окон этой программы нет")
+        return "Окна закрываются"
+
+    def open_website(address: str) -> str:
+        if not computer.open_website(address):
+            raise ToolFailure("нужен полный адрес сайта")
+        return "Сайт открыт"
+
+    def search_web(query: str) -> str:
+        computer.search_web(query)
+        return "Результаты поиска открыты в браузере. Ты их не видишь"
+
+    return [
+        Tool("open_program", "Открыть программу", {"name": text_field()}, open_program, changes=True),
+        Tool("close_program", "Закрыть окна программы", {"name": text_field()}, close_program,
+             changes=True, is_risky=True),
+        Tool("open_website", "Открыть сайт в браузере", {"address": text_field()}, open_website,
+             changes=True, address_field="address"),
+        Tool("search_web", "Открыть поиск Google в браузере. Только если просят найти "
+             "или загуглить, а не рассказать", {"query": text_field()}, search_web, changes=True),
+        Tool("play_video", "Найти видео или музыку на YouTube", {"query": text_field()},
+             computer.play_video, changes=True),
+        # В заголовках окон бывает чужой текст: названия сайтов и писем.
+        Tool("list_windows", "Показать открытые окна", {}, computer.list_windows,
+             returns_untrusted=True, is_private=True),
+        Tool("control_window", "Управлять окном: focus — переключиться, left и right — половина экрана",
+             {"name": text_field(),
+              "action": text_field(enum=["focus", "minimize", "maximize", "left", "right"])},
+             computer.control_window, changes=True, is_private=True),
+        Tool("show_desktop", "Показать рабочий стол", {}, computer.show_desktop, changes=True),
+        Tool("type_text", "Вставить текст в открытое окно, не нажимая Enter",
+             {"window": text_field(), "text": text_field()}, computer.type_text, changes=True,
+             is_private=True,
+             is_risky=True, confirmation=lambda data: f"вставить в окно «{data['window']}» этот текст: "
+                                       f"«{_shorten(data['text'])}»?"),
+    ]
+
+
+def _create_document_tools(
+    computer: Any, memory: MemoryStore, get_time: Callable[[], datetime],
+    get_brain: Callable[[], Any | None],
+) -> list[Tool]:
+    """Картинки, документы, файлы и действия из других модулей."""
+
+    def create_spreadsheet(title: str, rows: list, chart: str = "") -> str:
+        return describe_document(computer.create_spreadsheet(title, rows, chart))
+
+    path = text_field("полный путь из find_files")
+    return [
+        *create_picture_tools(computer, get_brain),
+        *create_more_tools(computer),
+        *create_extra_tools(computer, memory, get_time, get_brain),
+        Tool("create_spreadsheet", "Создать и открыть таблицу Excel. Первая строка — заголовки. "
+             "Можно использовать простые формулы вроде =SUM(B2:B5)",
+             {"title": text_field(), "rows": {"type": "array", "items": {"type": "array", "items": {}}},
+              "chart": text_field("диаграмма: в первом столбце названия, в остальных числа",
+                             enum=list(CHARTS))},
+             create_spreadsheet, optional=("chart",), changes=True, only_creates=True),
+        Tool("create_text_file", "Создать текстовый файл .txt, .md или .csv",
+             {"name": text_field(), "text": text_field()}, computer.create_text_file, changes=True,
+             only_creates=True),
+        Tool("find_files", "Найти файлы и папки по словам из названия. Звёздочка * покажет все файлы из "
+             "папки Джарвиса", {"query": text_field()},
+             computer.find_files, returns_untrusted=True, is_private=True),
+        Tool("open_file", "Открыть файл или папку", {"path": path}, computer.open_file, changes=True,
+             is_private=True),
+        Tool("read_file", "Прочитать текст, PDF, документ, таблицу или презентацию", {"path": path},
+             computer.read_file, returns_untrusted=True, is_private=True,
+             confirmation=lambda data: f"прочитать файл «{Path(data['path']).name}» и отправить "
+                                       "его текст в облачный ИИ?"),
+        Tool("create_folder", "Создать папку внутри другой папки",
+             {"parent": path, "name": text_field()}, computer.create_folder, changes=True,
+             is_private=True),
+        Tool("copy_file", "Скопировать файл в папку", {"path": path, "folder": path},
+             computer.copy_file, changes=True, is_private=True),
+        Tool("move_file", "Переместить файл или папку", {"path": path, "folder": path},
+             computer.move_file, changes=True, is_private=True,
+             is_risky=True,
+             confirmation=lambda data: f"переместить «{data['path']}» в папку «{data['folder']}»?"),
+        Tool("rename_file", "Переименовать файл или папку", {"path": path, "new_name": text_field()},
+             computer.rename_file, changes=True, is_private=True,
+             is_risky=True,
+             confirmation=lambda data: f"переименовать «{data['path']}» в «{data['new_name']}»?"),
+        Tool("delete_file", "Переместить файл или папку в корзину", {"path": path},
+             computer.delete_file, changes=True, is_private=True,
+             is_risky=True, confirmation=lambda data: f"переместить «{data['path']}» в корзину?"),
+    ]
+
+
+def _create_clipboard_tools(computer: Any) -> list[Tool]:
+    """Буфер обмена."""
+
+    return [
+        Tool("copy_text", "Скопировать текст в буфер обмена", {"text": text_field()},
+             computer.copy_text, changes=True),
+        Tool("read_clipboard", "Прочитать текст из буфера обмена", {}, computer.read_clipboard,
+             returns_untrusted=True, is_private=True,
+             confirmation=lambda data: "прочитать скопированный текст и отправить его в облачный ИИ?"),
+    ]
+
+
+def _create_information_tools(computer: Any) -> list[Tool]:
+    """Факты, страницы, погода и вычисления."""
+
+    return [
+        Tool("search_wikipedia", "Найти проверяемые факты в Википедии", {"query": text_field()},
+             computer.search_wikipedia, returns_untrusted=True),
+        # Адрес страницы тоже может унести данные, поэтому после чужого текста
+        # чтение новой страницы нужно подтвердить.
+        Tool("read_web_page", "Прочитать открытую веб-страницу", {"url": text_field()},
+             computer.read_web_page, changes=True, returns_untrusted=True, address_field="url"),
+        Tool("get_weather", "Узнать погоду сейчас", {"city": text_field()}, computer.get_weather),
+        Tool("calculate", "Точно посчитать пример", {"expression": text_field()}, calculate),
+        Tool("system_status", "Загрузка процессора, память и диск", {}, computer.get_status),
+    ]
+
+
+def _create_memory_tools(memory: MemoryStore, get_time: Callable[[], datetime]) -> list[Tool]:
+    """Напоминания, заметки и память."""
+
+    def set_reminder(text: str, when: str, repeat: str = "") -> str:
+        now = get_time()
+        moment = parse_exact_when(when, now)
+        if moment is None or moment <= now:
+            raise ValueError("время непонятно или уже прошло, передай его в виде ДД.ММ.ГГГГ ЧЧ:ММ")
+        memory.add_reminder(text, moment, repeat)
+        how_often = f", {REPEAT_TITLES[repeat]}" if repeat else ""
+        return f"Напоминание поставлено на {moment:%d.%m.%Y %H:%M}{how_often}"
+
+    def list_tasks() -> dict[str, list[str]]:
+        return {
+            "напоминания": [
+                f"{item.due_at:%d.%m %H:%M} {item.text}" for item in memory.list_reminders()
+            ],
+            "заметки": [note.text for note in memory.list_notes()],
+        }
+
+    def add_note(text: str) -> str:
+        memory.add_note(text, get_time())
+        return "Заметка сохранена"
+
+    def remember_fact(fact: str) -> str:
+        kind, text = simplify_fact(fact)
+        return "Запомнил" if memory.add_fact(kind, text, get_time()) else "Это уже известно"
+
+    return [
+        Tool("set_reminder", "Поставить напоминание или таймер",
+             {"text": text_field(),
+              "when": text_field("первый раз, например: через 10 минут, завтра в 9 утра, в 18:30"),
+              "repeat": text_field("только если нужно повторять", enum=list(REPEAT_TITLES))},
+             set_reminder, optional=("repeat",), changes=True),
+        Tool("list_tasks", "Показать напоминания и заметки", {}, list_tasks, is_private=True),
+        Tool("add_note", "Сохранить заметку", {"text": text_field()}, add_note, changes=True),
+        Tool("remember_fact", "Запомнить важный факт о пользователе: интерес, цель, вкус, план. "
+             "Не сохраняй пароли и номера документов", {"fact": text_field()}, remember_fact,
+             changes=True,
+             is_private=True),
+        Tool("search_past_talks", "Найти прошлые разговоры на тему", {"query": text_field()},
+             lambda query: [f"{author}: {text}" for author, text in memory.search_messages(query)],
+             returns_untrusted=True, is_private=True),
+    ]
+
+
+def _create_system_tools(computer: Any) -> list[Tool]:
+    """Звук, снимок экрана, тема и питание."""
+
+    def control_media(action: str) -> str:
+        {
+            "play_pause": computer.play_pause, "next": computer.next_track,
+            "previous": computer.previous_track, "mute": computer.toggle_mute,
+        }[action]()
+        return "Готово"
+
+    def set_volume(level: int) -> str:
+        if not 0 <= level <= 100:
+            raise ValueError("громкость должна быть от 0 до 100")
+        computer.set_volume(level)
+        return "Готово"
+
+    def power(action: str) -> str:
+        {"shutdown": computer.shutdown, "restart": computer.restart, "lock": computer.lock}[action]()
+        if action == "lock":
+            return "Компьютер заблокирован"
+        return "Начнётся через 15 секунд, можно отменить"
+
+    power_titles = {
+        "shutdown": "выключить компьютер? Несохранённые данные могут пропасть.",
+        "restart": "перезагрузить компьютер? Несохранённые данные могут пропасть.",
+        # Блокировка ничего не закрывает, поэтому отдельного вопроса о ней нет.
+        "lock": "",
+    }
+    return [
+        Tool("set_volume", "Установить громкость от 0 до 100", {"level": {"type": "integer"}},
+             set_volume, changes=True),
+        Tool("control_media", "Управлять музыкой и видео",
+             {"action": text_field(enum=["play_pause", "next", "previous", "mute"])},
+             control_media, changes=True),
+        Tool("take_screenshot", "Сохранить снимок экрана. Ты не увидишь, что на нём", {},
+             lambda: f"Сохранён снимок {computer.take_screenshot().name}", changes=True),
+        Tool("set_theme", "Включить тёмную или светлую тему Windows",
+             {"theme": text_field(enum=["dark", "light"])},
+             lambda theme: computer.set_theme(theme == "dark"), changes=True),
+        Tool("power", "Выключить, перезагрузить или заблокировать этот компьютер сейчас. Отложить "
+             "нельзя. Только по прямой просьбе: вопрос о выключении — не просьба",
+             {"action": text_field(enum=["shutdown", "restart", "lock"])}, power, changes=True,
+             always_asks=True, confirmation=lambda data: power_titles[data["action"]]),
+    ]
+
+
+def create_tools(
+    computer: Any, memory: MemoryStore, get_time: Callable[[], datetime],
+    get_brain: Callable[[], Any | None] = lambda: None,
+) -> list[Tool]:
+    """Связывает описания действий с функциями компьютера и памяти."""
+
+    return [
+        *_create_program_tools(computer),
+        *_create_document_tools(computer, memory, get_time, get_brain),
+        *_create_clipboard_tools(computer),
+        *_create_information_tools(computer),
+        *_create_memory_tools(memory, get_time),
+        *_create_system_tools(computer),
+    ]

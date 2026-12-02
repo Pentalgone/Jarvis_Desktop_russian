@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Солнечная система</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; padding: 24px 16px; background: #08131d; color: #e4eff5;
+  font: 18px/1.5 "Segoe UI", sans-serif; }
+main { max-width: 720px; margin: auto; }
+h1 { margin: 0 0 8px; color: #ffe0a8; font-size: 1.7rem; }
+#progress { color: #9db4c2; }
+.card { width: 100%; margin: 18px 0; padding: 24px; border: 1px solid #294555; border-radius: 22px;
+  background: #0f2130; color: inherit; font: inherit; overflow-wrap: anywhere; }
+.flip { min-height: 240px; font-size: 1.4rem; text-align: center; cursor: pointer; }
+button { min-height: 48px; padding: 10px 18px; border: 1px solid #294555; border-radius: 16px;
+  background: #17303f; color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #8fd3ff; }
+.option { display: block; width: 100%; margin-top: 10px; text-align: left; }
+.right { border-color: #6ee7a8; background: #164634; }
+.wrong { border-color: #ff8b78; background: #4a2420; }
+.main { border-color: #ffb454; background: #ffb454; color: #08131d; font-weight: 600; }
+.answer { display: block; width: 100%; min-height: 48px; margin: 14px 0; padding: 10px 14px;
+  border: 1px solid #294555; border-radius: 14px; background: #08131d; color: inherit; font: inherit; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>
+</head>
+<body>
+<main><h1></h1><p id="progress" aria-live="polite"></p><div id="content"></div></main>
+<script>
+const data = {"title": "Солнечная система", "items": [{"question": "Какая планета самая большая в Солнечной системе?", "options": ["Земля", "Юпитер", "Сатурн", "Нептун"], "answer": 1, "explanation": "Юпитер — газовый гигант, его масса в 318 раз больше земной."}, {"question": "Какая планета ближе всего к Солнцу?", "options": ["Венера", "Марс", "Меркурий", "Земля"], "answer": 2, "explanation": "Меркурий обращается на среднем расстоянии около 58 миллионов километров."}, {"question": "У какой планеты больше всего спутников?", "options": ["Сатурн", "Юпитер", "Уран", "Нептун"], "answer": 1, "explanation": "У Юпитера известно более 90 спутников."}, {"question": "Какая планета вращается лёжа на боку, то есть её ось наклонена примерно на 98 градусов?", "options": ["Марс", "Венера", "Уран", "Нептун"], "answer": 2, "explanation": "Уран — ледяной гигант с экстремальным наклоном оси."}, {"question": "Какая планета известна яркими кольцами, видимыми даже в небольшой телескоп?", "options": ["Юпитер", "Сатурн", "Уран", "Нептун"], "answer": 1, "explanation": "Кольца Сатурна — самые заметные и обширные в Солнечной системе."}, {"question": "На какой планете сутки длиннее года?", "options": ["Меркурий", "Венера", "Марс", "Земля"], "answer": 1, "explanation": "Венера вращается очень медленно: сутки около 243 земных, а год — около 225."}]};
+document.querySelector("h1").textContent = data.title;
+const content = document.querySelector("#content");
+const progress = document.querySelector("#progress");
+function add(parent, tag, text, className = "") {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  item.className = className;
+  parent.append(item);
+  return item;
+}
+
+let number = 0, score = 0;
+function showQuestion() {
+  content.replaceChildren();
+  if (number === data.items.length) {
+    progress.textContent = "Тест пройден";
+    const card = add(content, "div", `Правильных ответов: ${score} из ${number}`, "card");
+    card.style.fontSize = "1.4rem";
+    add(content, "button", "Пройти ещё раз", "main").onclick = () => {
+      number = score = 0;
+      showQuestion();
+    };
+    return;
+  }
+  const item = data.items[number];
+  progress.textContent = `Вопрос ${number + 1} из ${data.items.length}`;
+  const card = add(content, "div", "", "card");
+  add(card, "strong", item.question);
+  const buttons = item.options.map((text) => add(card, "button", text, "option"));
+  buttons.forEach((button, index) => {
+    button.onclick = () => {
+      buttons.forEach((other) => { other.disabled = true; });
+      buttons[item.answer].classList.add("right");
+      if (index === item.answer) score += 1;
+      else button.classList.add("wrong");
+      add(card, "p", (index === item.answer ? "Верно! " : "Неверно. ") + item.explanation);
+      const next = add(content, "button", "Дальше", "main");
+      next.onclick = () => { number += 1; showQuestion(); };
+      next.focus();
+    };
+  });
+}
+showQuestion();
+
+</script>
+</body>
+</html>

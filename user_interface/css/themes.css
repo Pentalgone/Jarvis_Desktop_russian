@@ -1,0 +1,91 @@
+/* Цвета, фон и форма деталей для каждой темы. Материалы и свет для 3D — в js/themes.js. */
+
+:root {
+  --danger: #ff8c7c;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --display: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  font: 400 0.94rem/1.45 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+/* Графит: чёрная ткань, холодный свет и тёплая оранжевая грань. */
+:root, [data-theme="graphite"] {
+  --corner: squircle;
+  --pill: 30px;
+  --radius-large: 34px;
+  --radius-medium: 20px;
+  --radius-small: 15px;
+  --backdrop: url("../images/backdrops/graphite.webp");
+  --glass: url("../images/backdrops/graphite_glass.webp");
+  --tint: rgb(17 18 20 / 76%);
+  --base: #09090a;
+  --base-light: #1c1d20;
+  --panel: rgb(255 255 255 / 4%);
+  --raised: #222326;
+  --field: rgb(0 0 0 / 36%);
+  --line: rgb(255 255 255 / 8%);
+  --line-strong: rgb(255 255 255 / 17%);
+  --edge: rgb(255 255 255 / 40%);
+  --text: #f4f4f5;
+  --text-muted: #a3a4a9;
+  --accent: #ff8a3c;
+  --accent-soft: #ffd0a8;
+  --on-accent: #1d0f04;
+  --glow: 255 138 60;
+  --metal: linear-gradient(135deg, #7c838b, #2f3338 42%, #6a7077 58%, #23262a);
+}
+
+/* Багровое золото: алая эмаль, золотая грань и срезанные углы, как у брони. */
+[data-theme="crimson"] {
+  --corner: bevel;
+  --pill: 13px;
+  --radius-large: 17px;
+  --radius-medium: 11px;
+  --radius-small: 8px;
+  --backdrop: url("../images/backdrops/crimson.webp");
+  --glass: url("../images/backdrops/crimson_glass.webp");
+  --tint: rgb(24 8 9 / 74%);
+  --base: #0b0405;
+  --base-light: #351013;
+  --panel: rgb(255 214 170 / 5%);
+  --raised: #351719;
+  --field: rgb(10 2 3 / 46%);
+  --line: rgb(255 214 170 / 11%);
+  --line-strong: rgb(255 206 130 / 25%);
+  --edge: rgb(255 212 140 / 62%);
+  --text: #fdf3e8;
+  --text-muted: #c9aaa0;
+  --accent: #ffbd4a;
+  --accent-soft: #ffe6b0;
+  --on-accent: #241200;
+  --glow: 255 189 74;
+  --metal: linear-gradient(135deg, #e6343a, #7d0c12 40%, #ffca62 54%, #a56a12 62%, #8c1016);
+}
+
+/* Слива: шёлк, лавандовый свет, розовое золото и круглые углы. */
+[data-theme="plum"] {
+  --corner: round;
+  --pill: 32px;
+  --radius-large: 28px;
+  --radius-medium: 18px;
+  --radius-small: 13px;
+  --backdrop: url("../images/backdrops/plum.webp");
+  --glass: url("../images/backdrops/plum_glass.webp");
+  --tint: rgb(24 16 31 / 72%);
+  --base: #0c0810;
+  --base-light: #2d1f38;
+  --panel: rgb(244 220 255 / 5%);
+  --raised: #33253e;
+  --field: rgb(12 6 16 / 42%);
+  --line: rgb(240 214 255 / 11%);
+  --line-strong: rgb(255 205 220 / 24%);
+  --edge: rgb(255 214 226 / 58%);
+  --text: #fbf5fb;
+  --text-muted: #bba9c3;
+  --accent: #dcaeff;
+  --accent-soft: #ffe2ee;
+  --on-accent: #26122f;
+  --glow: 217 170 255;
+  --metal: linear-gradient(135deg, #c79ad6, #5b3f68 40%, #ffd0c0 54%, #c98f86 62%, #6c4c7b);
+}
