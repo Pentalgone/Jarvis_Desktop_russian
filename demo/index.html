@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <base href="../user_interface/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Джарвис — демо в браузере</title>
+  <link rel="icon" href="images/icon.png">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/materials.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/screens.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body data-mode="starting">
+  <!-- Своя полоса окна вместо белой рамки Windows. За неё окно перетаскивают. -->
+  <header id="titlebar" class="titlebar">
+    <span class="titlebar-name"><img src="images/icon.png" alt="" width="16" height="16">Джарвис</span>
+    <div class="window-buttons">
+      <button id="window-minimize" type="button" aria-label="Свернуть" title="Свернуть">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8"/></svg>
+      </button>
+      <button id="window-maximize" type="button" aria-label="Развернуть" title="Развернуть">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><rect class="single" x="2" y="2" width="8" height="8" rx="1.5"/><path class="double" d="M4 2.5h4.5a1 1 0 0 1 1 1V8M2.5 4.5h5v5h-5z"/></svg>
+      </button>
+      <button id="window-close" class="close" type="button" aria-label="Закрыть" title="Закрыть">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="window-edges" aria-hidden="true">
+    <i data-window-edge="top"></i><i data-window-edge="bottom"></i><i data-window-edge="left"></i>
+    <i data-window-edge="right"></i><i data-window-edge="top-left"></i><i data-window-edge="top-right"></i>
+    <i data-window-edge="bottom-left"></i><i data-window-edge="bottom-right"></i>
+  </div>
+  <div id="intro" class="intro">
+    <canvas aria-hidden="true"></canvas>
+    <button type="button">Пропустить</button>
+  </div>
+
+  <!-- Сфера летает по всему окну: у каждого раздела есть место data-orb, куда она встаёт. -->
+  <!-- Звёзды памяти только украшают экран. Тот же список есть в разделе «Память». -->
+  <canvas id="memory-map" aria-hidden="true"></canvas>
+  <canvas id="orb" aria-hidden="true"></canvas>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="identity">
+        <img src="images/icon.png" alt="" width="36" height="36">
+        <span><strong>Джарвис</strong><small id="brain-name">Запускаюсь</small></span>
+      </div>
+      <button id="open-palette" class="open-palette" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>
+        </svg>
+        <span>Найти</span> <kbd>Ctrl K</kbd>
+      </button>
+      <nav class="navigation" aria-label="Разделы">
+      <button type="button" data-view="home" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9"/></svg>
+        <span>Главная</span>
+      </button>
+      <button type="button" data-view="chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>
+        <span>Разговор</span>
+      </button>
+      <button type="button" data-view="memory">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="1.5"/><circle cx="19" cy="7" r="1.5"/>
+          <circle cx="17" cy="19" r="1.5"/><path d="m6.2 7 3.5 3M17.6 7.9l-3 2.3M16.2 17.7l-2.4-3.2"/>
+        </svg>
+        <span>Память</span>
+        <b data-count="memory"></b>
+      </button>
+      <button type="button" data-view="games">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 8h8a5 5 0 0 1 5 5v1.5a2.5 2.5 0 0 1-4.6 1.4L15 14H9l-1.4 1.9A2.5 2.5 0 0 1 3 14.5V13a5 5 0 0 1 5-5zM7.5 10v3M6 11.5h3M15.5 11.5h.01M17.5 11.5h.01"/>
+        </svg>
+        <span>Игры</span>
+        <b data-count="games"></b>
+      </button>
+      <button type="button" data-view="tasks">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m4 7 1.5 1.5L8 6M4 16l1.5 1.5L8 15M11.5 7.5H20M11.5 16.5H20"/>
+        </svg>
+        <span>Дела</span>
+        <b data-count="tasks"></b>
+      </button>
+      <button type="button" data-view="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>
+        </svg>
+        <span>Настройки</span>
+      </button>
+      </nav>
+      <section class="shortcuts" aria-labelledby="title-shortcuts">
+        <h2 id="title-shortcuts">Начать просьбу</h2>
+        <div id="shortcuts"></div>
+      </section>
+      <button class="sidebar-agent" type="button" data-choose-agent="voice">
+        <img data-portrait="voice" alt="" hidden>
+        <span><strong data-agent-name="voice"></strong><small>Сменить агента</small></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4-4 4 4M8 14l4 4 4-4"/></svg>
+      </button>
+    </aside>
+
+    <main class="screen">
+      <section id="view-home" class="view view-home" aria-labelledby="greeting">
+        <header class="home-top">
+          <div>
+            <h1 id="greeting">Добрый день</h1>
+            <p id="day-summary" class="view-intro"></p>
+          </div>
+          <p class="clock">
+            <time id="clock-time" class="clock-time"></time>
+            <time id="clock-date" class="clock-date"></time>
+          </p>
+        </header>
+
+        <div class="stage">
+          <div class="orb-place" data-orb="projector"></div>
+          <p class="stage-chips">
+            <span class="chip" data-light="on"><i></i><span id="stage-brain"></span></span>
+            <span class="chip"><i></i><span id="stage-microphone"></span></span>
+          </p>
+        </div>
+
+        <button class="agent-hero" type="button" data-choose-agent="voice">
+          <span id="live-agent" class="live-agent"></span>
+          <span class="agent-hero-text">
+            <span><small>На связи</small><strong data-agent-name="voice"></strong></span>
+            <span class="chip">Сменить</span>
+          </span>
+        </button>
+
+        <section class="activity glass" aria-labelledby="title-activity">
+          <div class="activity-main">
+            <div class="card-title">
+              <h2 id="title-activity">Нагрузка</h2>
+              <p class="legend"><span>Процессор</span><span>Память</span></p>
+            </div>
+            <p class="activity-numbers">
+              <span data-load="processor"><strong data-value>—</strong> процессор</span>
+              <span data-load="memory"><strong data-value>—</strong> память</span>
+            </p>
+            <svg id="load-chart" class="load-chart" viewBox="0 0 400 90" preserveAspectRatio="none"
+                 aria-hidden="true">
+              <defs>
+                <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"
+                         patternTransform="rotate(45)">
+                  <path d="M0 0v6"/>
+                </pattern>
+              </defs>
+              <path class="chart-grid" d="M0 1h400M0 45h400M0 89h400"/>
+              <path class="chart-area" data-chart="area"/>
+              <path class="chart-second" data-chart="memory"/>
+              <path class="chart-line" data-chart="processor"/>
+            </svg>
+          </div>
+          <div class="disk" data-load="disk">
+            <span class="disk-picture"><i></i></span>
+            <strong data-value>—</strong>
+            <small>диск C</small>
+          </div>
+        </section>
+
+        <section class="today glass" aria-labelledby="title-today">
+          <div class="card-title">
+            <h2 id="title-today">Ближайшее</h2>
+            <button type="button" class="text-button" data-open-view="tasks">Все дела</button>
+          </div>
+          <ul id="today" class="today-list"></ul>
+          <div id="today-extra" class="today-extra"></div>
+        </section>
+      </section>
+
+      <section id="view-chat" class="view view-chat" aria-labelledby="title-chat" hidden>
+        <h1 id="title-chat" class="visually-hidden">Разговор</h1>
+        <aside class="chat-side">
+          <div class="stage stage-talk">
+            <div class="orb-place" data-orb="talk"></div>
+          </div>
+          <section id="chat-drawer" class="chat-panel glass" aria-label="Сохранённые чаты">
+            <div class="chat-panel-top">
+              <h2>Чаты</h2>
+              <button id="new-chat" class="solid-button new-chat" type="button" title="Новый чат (Ctrl+N)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Новый чат</span>
+              </button>
+            </div>
+            <label class="visually-hidden" for="chat-search">Найти чат</label>
+            <input id="chat-search" class="chat-search" type="search" autocomplete="off" placeholder="Найти в чатах">
+            <div id="chat-list" class="chat-list"></div>
+          </section>
+        </aside>
+        <div class="talk glass">
+          <header class="talk-top">
+            <img data-portrait="voice" alt="" hidden>
+            <span class="talk-who"><button id="chat-title" class="chat-title" type="button"
+                    title="Переименовать чат">Новый чат</button>
+              <small><span data-agent-name="voice"></span>, <span id="talk-brain"></span></small></span>
+            <span class="talk-tools">
+              <button id="show-chats" class="talk-button" type="button" aria-expanded="false"
+                      aria-controls="chat-drawer" title="Все чаты">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                <span>Чаты</span>
+              </button>
+            </span>
+          </header>
+          <div id="chat-ideas" class="chat-ideas">
+            <p class="chat-hello">Чем займёмся?</p>
+            <h2>Можно начать с этого</h2>
+            <div id="chat-idea-list" class="chat-idea-list"></div>
+          </div>
+          <div id="messages" class="messages" role="log" aria-live="polite"></div>
+          <button id="to-bottom" class="to-bottom" type="button" aria-label="К последнему сообщению" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <section id="view-memory" class="view view-memory" aria-labelledby="title-memory" hidden>
+        <header class="memory-head">
+          <div>
+            <h1 id="title-memory">Память</h1>
+            <p class="view-intro">Всё, что Джарвис знает о вас. Он учитывает это в ответах, а лишнее можно удалить.</p>
+          </div>
+          <label class="visually-hidden" for="memory-search">Найти в памяти</label>
+          <input id="memory-search" class="memory-search" type="search" autocomplete="off"
+                 placeholder="Найти в памяти">
+        </header>
+        <div class="memory-body">
+          <nav id="memory-filters" class="memory-nav" aria-label="Разделы памяти"></nav>
+          <div class="memory-main glass">
+            <section id="memory-profile" class="memory-profile" aria-label="Досье"></section>
+            <ul id="memory-timeline" class="memory-timeline" aria-label="Записи памяти"></ul>
+          </div>
+          <aside class="memory-aside">
+            <div class="stage stage-stars">
+              <div class="orb-place" data-orb="stars"></div>
+              <p class="stage-hint">Каждая звезда — одна запись. Нажмите на звезду, чтобы найти её.</p>
+            </div>
+            <form class="add-form memory-add glass" data-add="add_fact">
+              <label for="new-fact">Расскажите о себе</label>
+              <div class="add-row">
+                <input id="new-fact" name="text" type="text" maxlength="300" autocomplete="off"
+                       placeholder="Я люблю космос">
+                <button class="solid-button" type="submit">Запомнить</button>
+              </div>
+            </form>
+            <div id="memory-stats" class="memory-stats" aria-label="Сколько всего запомнено"></div>
+            <div class="memory-extra glass">
+              <button class="quiet-button create-command" type="button"
+                      data-template="Когда я говорю рабочий режим, открой блокнот">Создать свою команду</button>
+              <details class="more">
+                <summary>Где это хранится и как всё удалить</summary>
+                <p>Память лежит на этом компьютере. Если включён облачный ИИ, вместе с вопросом ему
+                  уходит та её часть, которая нужна для ответа. CoArena не получает память.</p>
+                <button id="erase-memory" class="danger-button" type="button">Стереть всю память</button>
+              </details>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-tasks" class="view view-tasks" aria-labelledby="title-tasks" hidden>
+        <div class="view-title">
+          <div>
+            <h1 id="title-tasks">Дела</h1>
+            <p class="view-intro">Записывайте здесь или просто скажите Джарвису.</p>
+          </div>
+          <button id="open-documents" class="quiet-button" type="button">Открыть папку с файлами</button>
+        </div>
+        <div class="board">
+          <section class="glass" aria-labelledby="title-task-list">
+            <div class="card-title"><span data-app-icon="tasks"></span>
+              <h2 id="title-task-list">Сделать</h2><b data-count="tasks-open"></b></div>
+            <p class="group-hint">Поставьте галочку, когда закончите.</p>
+            <form class="add-form" data-add="add_task">
+              <label class="visually-hidden" for="new-task">Новое дело</label>
+              <div class="add-row">
+                <input id="new-task" name="text" type="text" maxlength="300" autocomplete="off"
+                       placeholder="Что нужно сделать?">
+                <button class="add-button" type="submit" aria-label="Добавить дело" title="Добавить дело">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </div>
+            </form>
+            <div class="board-scroll">
+              <ul id="tasks" class="item-list"></ul>
+              <details id="done-tasks" class="more" hidden>
+                <summary>Готово: <b data-count="tasks-done"></b></summary>
+                <ul id="tasks-done" class="item-list"></ul>
+              </details>
+            </div>
+          </section>
+
+          <section class="glass" aria-labelledby="title-reminders">
+            <div class="card-title"><span data-app-icon="pomodoro"></span>
+              <h2 id="title-reminders">Напомнить</h2><b data-count="reminders"></b></div>
+            <p class="group-hint">Напомню вовремя. Если программа закрыта, то при следующем запуске.</p>
+            <form id="reminder-form" class="add-form">
+              <label class="visually-hidden" for="new-reminder">О чём напомнить</label>
+              <div class="add-row">
+                <input id="new-reminder" name="text" type="text" maxlength="300" autocomplete="off"
+                       placeholder="О чём напомнить?">
+                <button class="add-button" type="submit" aria-label="Добавить напоминание"
+                        title="Добавить напоминание">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </div>
+              <div id="reminder-times" class="segments" role="radiogroup" aria-label="Когда напомнить"></div>
+              <div id="reminder-exact" class="add-row" hidden>
+                <label class="visually-hidden" for="reminder-moment">День и время</label>
+                <input id="reminder-moment" name="moment" type="datetime-local">
+                <label class="visually-hidden" for="reminder-repeat">Повторять</label>
+                <select id="reminder-repeat" name="repeat">
+                  <option value="">Один раз</option>
+                  <option value="daily">Каждый день</option>
+                  <option value="weekdays">По будням</option>
+                  <option value="weekly">Каждую неделю</option>
+                </select>
+              </div>
+            </form>
+            <div class="board-scroll"><ul id="reminders" class="item-list"></ul></div>
+          </section>
+
+          <section class="glass" aria-labelledby="title-notes">
+            <div class="card-title"><span data-app-icon="note"></span>
+              <h2 id="title-notes">Заметки</h2><b data-count="notes"></b></div>
+            <p class="group-hint">Идеи и мелочи, которые не хочется забыть. Пароли сюда не записывайте.</p>
+            <form class="add-form" data-add="add_note">
+              <label class="visually-hidden" for="new-note">Новая заметка</label>
+              <div class="add-row">
+                <input id="new-note" name="text" type="text" maxlength="300" autocomplete="off"
+                       placeholder="Что записать?">
+                <button class="add-button" type="submit" aria-label="Добавить заметку" title="Добавить заметку">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </div>
+            </form>
+            <div class="board-scroll"><ul id="notes" class="item-list"></ul></div>
+          </section>
+        </div>
+        <section id="focus-strip" class="focus-strip glass" aria-label="Учёба на этой неделе"></section>
+      </section>
+
+      <section id="view-games" class="view view-games" aria-labelledby="title-games" hidden>
+        <div id="game-list">
+          <h1 id="title-games">Игры</h1>
+          <p class="view-intro">Играйте с Джарвисом или тренируйтесь сами. Интернет не нужен.</p>
+          <div id="game-cards" class="game-cards"></div>
+        </div>
+        <div id="game-screen" class="game-screen" hidden>
+          <button id="close-game" class="quiet-button" type="button">← Все игры</button>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view view-settings" aria-labelledby="title-settings" hidden>
+        <div class="settings-menu">
+          <h1 id="title-settings">Настройки</h1>
+          <div class="settings-pages" role="group" aria-label="Страницы настроек">
+            <button type="button" data-page="look" aria-pressed="true"><span data-app-icon="theme"></span><span>Внешний вид<small>Тема и заставка</small></span></button>
+            <button type="button" data-page="voice" aria-pressed="false"><span data-app-icon="agent"></span><span>Агент и голос<small>Кто и как говорит</small></span></button>
+            <button type="button" data-page="access" aria-pressed="false"><span data-app-icon="microphone"></span><span>Микрофон и разрешения<small>Что можно Джарвису</small></span></button>
+            <button type="button" data-page="brain" aria-pressed="false"><span data-app-icon="spark"></span><span>Искусственный интеллект<small>Кто отвечает на вопросы</small></span></button>
+          </div>
+        </div>
+        <div class="settings-page glass" data-page-content="look">
+          <h2 id="title-theme">Выберите тему</h2>
+          <p class="group-hint">Она меняет фон, цвет сферы и форму всех деталей.</p>
+          <div class="theme-cards" data-themes role="radiogroup" aria-labelledby="title-theme"></div>
+          <h3>Заставка при запуске</h3>
+          <label class="switch-row">
+            <span><strong>Показывать заставку</strong><small>Броня собирается, и вы оказываетесь внутри.
+              Пропустить её можно щелчком.</small></span>
+            <input type="checkbox" role="switch" data-setting="intro_enabled">
+          </label>
+          <label class="switch-row">
+            <span><strong>Звуки заставки</strong><small>Моторы, удары металла и включение экранов.</small></span>
+            <input type="checkbox" role="switch" data-setting="sounds_enabled">
+          </label>
+          <button id="replay-intro" class="quiet-button" type="button">Посмотреть заставку сейчас</button>
+          <h3>О программе</h3>
+          <div class="about-row">
+            <img src="images/icon.png" alt="" width="44" height="44">
+            <p><strong>Джарвис</strong><small>Разработал truealex2011</small></p>
+            <button id="open-author" class="quiet-button" type="button">github.com/truealex2011</button>
+          </div>
+        </div>
+
+        <div class="settings-page glass" data-page-content="voice" hidden>
+          <h2>Кто с вами говорит</h2>
+          <p class="group-hint">Нажмите на карточку, чтобы послушать других агентов и выбрать нового.</p>
+        <div class="agent-cards">
+          <button class="agent-card" type="button" data-choose-agent="voice">
+            <img data-portrait="voice" alt="" hidden>
+            <span><small>Основной голос</small><strong data-agent-name="voice"></strong>
+              <small id="voice-title"></small></span>
+            <span>Сменить</span>
+          </button>
+          <button class="agent-card" type="button" data-choose-agent="other_voice" hidden>
+            <img data-portrait="other_voice" alt="" hidden>
+            <span><small>Отвечает, когда готовой записи нет</small>
+              <strong data-agent-name="other_voice"></strong><small id="other-voice-title"></small></span>
+            <span>Сменить</span>
+          </button>
+        </div>
+          <h3>Как говорит</h3>
+          <label class="switch-row">
+            <span><strong>Отвечать вслух</strong><small>Если выключить, ответы будут только текстом.</small></span>
+            <input type="checkbox" role="switch" data-setting="voice_enabled">
+          </label>
+          <div class="choice-row">
+            <span id="title-speed">Скорость речи</span>
+            <select id="voice-speed" data-choice="voice_speed" data-cards="segments"
+                    aria-labelledby="title-speed">
+              <option value="slow">Медленная</option>
+              <option value="normal">Обычная</option>
+              <option value="fast">Быстрая</option>
+            </select>
+          </div>
+          <details class="more">
+            <summary>Голос Fish Audio <small>ключи уже встроены, свой можно не вводить</small></summary>
+        <form id="fish-form" class="key-form">
+          <label for="fish-voice">Ссылка на голос Fish Audio</label>
+          <div class="key-row">
+            <input id="fish-voice" type="text" autocomplete="off" spellcheck="false"
+                   placeholder="https://fish.audio/m/…" aria-describedby="fish-help">
+          </div>
+          <label for="fish-key">Ключ Fish Audio</label>
+          <div class="key-row">
+            <input id="fish-key" type="password" autocomplete="off" spellcheck="false"
+                   placeholder="Свой ключ, если нужен" aria-describedby="fish-help">
+            <button class="solid-button" type="submit">Сохранить голос</button>
+          </div>
+          <div class="key-actions">
+            <button id="check-fish" class="quiet-button" type="button">Проверить голос</button>
+            <button id="delete-fish" class="quiet-button" type="button" hidden>Удалить ключ</button>
+          </div>
+          <p id="fish-help" class="hint">Ключи Fish Audio встроены в программу: если один перестанет работать,
+            Джарвис сам возьмёт следующий. Ссылку на голос можно заменить своей. Свой ключ
+            необязателен, Windows его зашифрует. Если
+            выбрать голос Fish Audio, этому сервису уйдёт текст каждого ответа, который нужно
+            произнести. По условиям сервиса тексты могут использоваться для обучения ИИ,
+            а бесплатная модель разрешена только для личных целей. Выбирайте голос, владелец
+            которого разрешил его использовать.</p>
+        </form>
+          </details>
+        </div>
+
+        <div class="settings-page glass" data-page-content="access" hidden>
+          <h2>Микрофон</h2>
+          <label class="switch-row">
+            <span><strong>Слушать слово для вызова</strong><small>Скажите это слово и просьбу.
+              Речь распознаётся на этом компьютере, звук не записывается.</small></span>
+            <input type="checkbox" role="switch" data-setting="microphone_enabled">
+          </label>
+          <label class="switch-row">
+            <span><strong>Точное распознавание команд</strong><small>Слово для вызова Джарвис ловит
+              на компьютере, а звук самой команды отправляет в Fish Audio: так он почти не путает
+              слова. Без интернета работает как раньше.</small></span>
+            <input type="checkbox" role="switch" data-setting="cloud_hearing">
+          </label>
+          <form id="wake-form" class="key-form">
+            <label for="wake-word">Слово для вызова</label>
+            <div class="key-row">
+              <input id="wake-word" type="text" maxlength="41" autocomplete="off" spellcheck="false"
+                     placeholder="Джарвис" aria-describedby="wake-help">
+              <button class="solid-button" type="submit">Сохранить</button>
+            </div>
+            <p id="wake-help" class="hint">Помощник откликнется на это слово вместо «Джарвис».
+              Лучше выбрать обычное слово из двух-трёх слогов, например «Пятница» или «Робот»:
+              редкие имена распознавание слышит хуже.</p>
+          </form>
+          <h3 id="title-permissions">Когда спрашивать разрешение</h3>
+          <p class="group-hint">Джарвис умеет работать с файлами и программами. Выберите, о чём
+            он сначала спросит.</p>
+          <select id="permissions" data-choice="permissions" data-cards="cards"
+                  aria-labelledby="title-permissions">
+            <option value="allow">Разрешать всё</option>
+            <option value="most">Почти всё</option>
+            <option value="important">Спрашивать о важном</option>
+            <option value="ask">Спрашивать обо всём</option>
+          </select>
+        </div>
+
+        <div class="settings-page glass" data-page-content="brain" hidden>
+          <h2>Искусственный интеллект</h2>
+          <p class="group-hint">Отвечает на любые вопросы и выполняет сложные задачи. Без него
+            работают обычные команды и ответы из Википедии.</p>
+          <div class="brain-card">
+            <span data-app-icon="spark"></span>
+            <p id="brain-status" class="brain-status" role="status"></p>
+            <button id="check-brain" class="quiet-button" type="button">Проверить связь</button>
+          </div>
+          <label class="switch-row">
+            <span><strong>Использовать облачный ИИ</strong><small>Нужен интернет.</small></span>
+            <input type="checkbox" role="switch" data-setting="brain_enabled">
+          </label>
+          <details id="brain-details" class="more">
+            <summary>Сменить сервис или добавить свой ключ</summary>
+            <form id="key-form" class="key-form">
+          <label for="provider">Основной сервис</label>
+          <select id="provider" data-choice="brain_provider">
+            <option value="gigachat">GigaChat (Сбер)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="groq">Groq</option>
+            <option value="yandex">Алиса AI (Яндекс)</option>
+            <option value="tokenrouter">TokenRouter (бесплатный DeepSeek)</option>
+            <option value="coarena">CoArena (хранит запросы)</option>
+          </select>
+          <div id="folder-field" class="folder-field" hidden>
+            <label for="yandex-folder">Идентификатор каталога</label>
+            <input id="yandex-folder" type="text" autocomplete="off" spellcheck="false"
+                   placeholder="Например, b1g…">
+          </div>
+          <p id="custom-key-note" class="hint" hidden>Ключ и заголовки этого сервиса меняются
+            в его карточке ниже, кнопкой «Изменить».</p>
+          <label id="key-label" for="api-key">Ключ DeepSeek</label>
+          <div class="key-row">
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false"
+                   aria-describedby="key-help">
+            <button class="solid-button" type="submit">Сохранить ключ</button>
+          </div>
+          <div class="key-actions">
+            <button id="import-key" class="quiet-button" type="button">Выбрать файл с ключом</button>
+            <button id="delete-key" class="quiet-button" type="button" hidden>Удалить ключ</button>
+          </div>
+          <p id="gigachat-hint" class="hint" hidden>Ключ GigaChat должен быть от вашего аккаунта,
+            пользоваться им можно с 18 лет и только резидентам России. Не отправляйте чужие личные
+            данные. Когда ключ сохранится, удалите файл, из которого вы его взяли. Сертификат
+            Минцифры используется только для связи с GigaChat.</p>
+              <p class="hint">Если сохранить ключи GigaChat, DeepSeek, Groq и Алисы AI, они смогут
+                заменять друг друга, когда закончится лимит или пропадёт связь. Алиса AI может
+                тратить грант или деньги на счёте. Хранение запросов у неё Джарвис отключает.
+                CoArena запасным сервисом не бывает. DeepSeek платный, а лимиты и цену Groq
+                проверьте на его сайте.</p>
+            </form>
+          </details>
+          <section class="custom-services" aria-labelledby="title-custom">
+            <div class="card-title"><span data-app-icon="spark"></span>
+              <h3 id="title-custom">Свои сервисы</h3></div>
+            <p class="group-hint">Подойдёт любой сервис, который принимает запросы как OpenAI:
+              OpenRouter, Together, Mistral, LM Studio, Ollama и другие. Вставьте адрес, ключ и
+              модели из настроек этого сервиса.</p>
+            <ul id="custom-list" class="custom-list" hidden></ul>
+            <button id="add-provider" class="quiet-button" type="button">Добавить сервис</button>
+          </section>
+          <details class="more">
+            <summary>Какие данные уходят в интернет</summary>
+            <p id="key-help">Сервису, который отвечает, уходят ваши сообщения, последние реплики,
+              часть памяти и результаты действий, например названия файлов и окон. Текст файла
+              или буфера обмена отправится только с вашего согласия. Если выбрать CoArena, память,
+              файлы, буфер обмена и список окон не отправляются никому. Без ИИ вопросы о фактах
+              уходят в Википедию. Ключи зашифрованы Windows. Не пишите Джарвису пароли.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="dock">
+      <div class="dock-status">
+        <p id="heard-text" class="heard-text"></p>
+        <p id="recording" class="recording" role="status" hidden></p>
+        <button id="stop-recording" class="danger-button" type="button" hidden>Остановить запись</button>
+        <button id="stop-speaking" class="quiet-button" type="button" hidden>Остановить речь</button>
+        <button id="cancel-task" class="quiet-button" type="button" hidden>Остановить задачу</button>
+      </div>
+      <div id="attachments" class="attachments" aria-label="Прикреплённые картинки" hidden></div>
+      <p id="attachment-hint" class="attachment-hint" hidden>Чтобы рассмотреть картинку, я отправлю
+        её в GigaChat.</p>
+      <form id="message-form" class="message-form">
+        <input id="picture-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif"
+               multiple hidden>
+        <!-- Когда сфере не нужно место на экране, она встаёт в эту кнопку. -->
+        <button id="microphone" class="orb-button" type="button" aria-pressed="false" data-orb="dock"
+                aria-label="Включить микрофон" title="Включить микрофон">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3"/>
+              <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>
+            </svg>
+        </button>
+        <label class="visually-hidden" for="message-input">Команда или вопрос</label>
+        <textarea id="message-input" rows="1" maxlength="2000" autocomplete="off"
+                  placeholder="Что сделать?"
+                  title="Enter — отправить, Shift+Enter — новая строка"></textarea>
+        <p id="status" role="status">Запускаюсь</p>
+          <button id="tools-button" class="icon-button attach-button" type="button"
+                  aria-label="Функции" title="Функции (или «/» в начале строки)"
+                  aria-haspopup="listbox" aria-expanded="false" aria-controls="tools-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+              <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/>
+            </svg>
+          </button>
+          <div id="tools-menu" class="tools-menu" role="listbox" aria-label="Функции" hidden></div>
+          <button id="attach" class="icon-button attach-button" type="button"
+                  aria-label="Прикрепить картинку" title="Прикрепить картинку">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.5" y="5" width="17" height="14" rx="2.5"/>
+              <circle cx="8.5" cy="10" r="1.5"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/>
+            </svg>
+          </button>
+          <button id="send" class="icon-button send-button" type="submit"
+                  aria-label="Отправить" title="Отправить">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          </button>
+      </form>
+    </footer>
+  </div>
+
+  <dialog id="provider-dialog" class="provider-dialog" aria-labelledby="provider-title">
+    <form id="provider-form" novalidate>
+      <header class="provider-top">
+        <h2 id="provider-title">Свой сервис ИИ</h2>
+        <button class="close-button" type="button" data-close aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <p class="hint">Настройте сервис, совместимый с OpenAI. Всё нужное есть в разделе
+        API или Developers на его сайте.</p>
+      <label for="provider-id">ID провайдера</label>
+      <input id="provider-id" type="text" autocomplete="off" spellcheck="false" placeholder="myprovider"
+             aria-describedby="provider-id-help">
+      <small id="provider-id-help">Строчные латинские буквы, цифры, дефисы или подчёркивания.</small>
+      <label for="provider-name">Отображаемое имя</label>
+      <input id="provider-name" type="text" autocomplete="off" maxlength="40" placeholder="Мой AI провайдер">
+      <label for="provider-url">Базовый URL</label>
+      <input id="provider-url" type="url" autocomplete="off" spellcheck="false"
+             placeholder="https://api.myprovider.com/v1">
+      <label for="provider-key">API ключ</label>
+      <input id="provider-key" type="password" autocomplete="off" spellcheck="false" placeholder="API ключ"
+             aria-describedby="provider-key-help">
+      <small id="provider-key-help">Необязательно. Оставьте пустым, если ключ не нужен или передаётся
+        заголовком. Windows зашифрует ключ.</small>
+      <fieldset>
+        <legend>Модели</legend>
+        <div id="provider-models" class="pair-rows"></div>
+        <button id="provider-add-model" class="add-row" type="button">+ Добавить модель</button>
+        <small>Первая модель — основная. Остальные Джарвис возьмёт, если первая недоступна.</small>
+      </fieldset>
+      <fieldset>
+        <legend>Заголовки (необязательно)</legend>
+        <div id="provider-headers" class="pair-rows"></div>
+        <button id="provider-add-header" class="add-row" type="button">+ Добавить заголовок</button>
+      </fieldset>
+      <p id="provider-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="provider-delete" class="danger-button" type="button" hidden>Удалить сервис</button>
+        <button class="quiet-button" type="button" data-close>Отмена</button>
+        <button class="solid-button" type="submit">Сохранить сервис</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Стереть всю память?</h2>
+    <p>Исчезнут факты, темы, переписка, команды, заметки и напоминания. Вернуть их нельзя.</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="quiet-button" value="cancel" autofocus>Оставить</button>
+      <button class="danger-button" value="erase">Стереть всю память</button>
+    </form>
+  </dialog>
+  <dialog id="storage-dialog" aria-labelledby="storage-title">
+    <h2 id="storage-title">CoArena хранит запросы</h2>
+    <p>CoArena сохраняет все ваши сообщения и ответы и может передавать их другим в наборах
+      данных. Отозвать их нельзя, даже если удалить ключ. Пользоваться сервисом можно с 18 лет.</p>
+    <p>Память, файлы, буфер обмена и список окон Джарвис туда не отправит. Но всё, что вы
+      напишете или скажете ему для ИИ, туда попадёт. Если на счёте есть кредиты, они могут
+      тратиться.</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="quiet-button" value="cancel" autofocus>Не использовать</button>
+      <button class="solid-button" value="accept">Использовать CoArena</button>
+    </form>
+  </dialog>
+
+  <dialog id="agents" class="agents" aria-labelledby="agents-title">
+    <div class="agents-stage" data-agent="stage"></div>
+    <div class="agents-top">
+      <div>
+        <h2 id="agents-title" data-agent="title"></h2>
+        <p class="agents-loading" data-agent="loading" role="status" hidden>Агенты собираются…</p>
+      </div>
+      <button class="quiet-button" type="button" data-agent="close">Закрыть</button>
+    </div>
+    <button class="agents-arrow" type="button" data-agent="previous" aria-label="Предыдущий агент">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+    </button>
+    <button class="agents-arrow" type="button" data-agent="next" aria-label="Следующий агент">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+    <div class="agents-info">
+      <div role="status">
+        <p class="agents-name" data-agent="name"></p>
+        <p class="agents-voice" data-agent="voice"></p>
+        <p class="agents-character" data-agent="character"></p>
+      </div>
+      <div class="agents-actions">
+        <button class="quiet-button" type="button" data-agent="preview">Послушать</button>
+        <button class="solid-button" type="button" data-agent="choose">Выбрать</button>
+      </div>
+      <div class="agents-dots" data-agent="dots"></div>
+    </div>
+  </dialog>
+
+  <dialog id="palette" class="palette" aria-label="Быстрые команды">
+    <label class="palette-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>
+      </svg>
+      <span class="visually-hidden">Найти команду или спросить Джарвиса</span>
+      <input type="text" maxlength="2000" autocomplete="off" spellcheck="false" role="combobox"
+             aria-expanded="true" aria-controls="palette-list" placeholder="Найти или спросить…">
+    </label>
+    <ul id="palette-list" class="palette-list" role="listbox" aria-label="Команды"></ul>
+    <p class="palette-keys" aria-hidden="true">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> выбрать</span>
+      <span><kbd>Enter</kbd> выполнить</span>
+      <span><kbd>Esc</kbd> закрыть</span>
+    </p>
+  </dialog>
+
+  <dialog id="welcome" class="welcome" aria-labelledby="welcome-title">
+    <div class="welcome-step" data-step="theme">
+      <div class="welcome-text">
+        <h2 id="welcome-title">Выберите свой стиль</h2>
+        <p>Он меняет цвета, свет сферы и форму деталей. Передумать можно в настройках.</p>
+      </div>
+      <div class="theme-doors" data-themes role="radiogroup" aria-labelledby="welcome-title"></div>
+      <div class="dialog-actions">
+        <button class="solid-button" type="button" data-next>Дальше</button>
+      </div>
+    </div>
+    <div class="welcome-step" data-step="start" hidden>
+      <div class="welcome-text">
+        <h2>Что сделать первым?</h2>
+        <p>Выберите готовую просьбу или откройте главный экран. Чтобы говорить голосом, включите
+          микрофон и начните фразу со слова «Джарвис».</p>
+      </div>
+      <div class="welcome-examples"></div>
+      <div class="dialog-actions">
+        <button class="quiet-button" type="button" data-agents>Выбрать голос</button>
+        <button class="solid-button" type="button" data-finish>Открыть Джарвиса</button>
+      </div>
+    </div>
+  </dialog>
+  <div id="notice" class="notice" role="alert" hidden></div>
+
+  <script src="../demo/demo_api.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

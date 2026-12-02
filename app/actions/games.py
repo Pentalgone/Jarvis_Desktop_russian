@@ -33,6 +33,11 @@ PLAY_REQUEST = re.compile(
     r"включи)\b(?P<game>.*)$", re.IGNORECASE,
 )
 MAX_REQUEST_WORDS = 7
+# «Открой таймер для учёбы» — свой таймер, а не программа Windows.
+POMODORO_REQUEST = re.compile(
+    r"^(?:открой|запусти|включи|покажи|поставь)?\s*(?:таймер\s+(?:для\s+)?уч[её]бы|"
+    r"(?:таймер\s+)?помодоро|учебный\s+таймер)$", re.IGNORECASE,
+)
 
 
 def find_game(request: str) -> str | None:
@@ -47,6 +52,11 @@ def find_game(request: str) -> str | None:
                         found["game"], re.IGNORECASE):
             return name
     return None
+
+
+def is_pomodoro_request(request: str) -> bool:
+    """Узнаёт просьбу открыть таймер для учёбы."""
+    return POMODORO_REQUEST.fullmatch(request.strip(" .!?")) is not None
 
 
 def list_pages() -> list[dict[str, str]]:

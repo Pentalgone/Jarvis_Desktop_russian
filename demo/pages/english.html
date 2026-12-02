@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Животные на английском</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; padding: 24px 16px; background: #08131d; color: #e4eff5;
+  font: 18px/1.5 "Segoe UI", sans-serif; }
+main { max-width: 720px; margin: auto; }
+h1 { margin: 0 0 8px; color: #ffe0a8; font-size: 1.7rem; }
+#progress { color: #9db4c2; }
+.card { width: 100%; margin: 18px 0; padding: 24px; border: 1px solid #294555; border-radius: 22px;
+  background: #0f2130; color: inherit; font: inherit; overflow-wrap: anywhere; }
+.flip { min-height: 240px; font-size: 1.4rem; text-align: center; cursor: pointer; }
+button { min-height: 48px; padding: 10px 18px; border: 1px solid #294555; border-radius: 16px;
+  background: #17303f; color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #8fd3ff; }
+.option { display: block; width: 100%; margin-top: 10px; text-align: left; }
+.right { border-color: #6ee7a8; background: #164634; }
+.wrong { border-color: #ff8b78; background: #4a2420; }
+.main { border-color: #ffb454; background: #ffb454; color: #08131d; font-weight: 600; }
+.answer { display: block; width: 100%; min-height: 48px; margin: 14px 0; padding: 10px 14px;
+  border: 1px solid #294555; border-radius: 14px; background: #08131d; color: inherit; font: inherit; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>
+</head>
+<body>
+<main><h1></h1><p id="progress" aria-live="polite"></p><div id="content"></div></main>
+<script>
+const data = {"title": "Животные на английском", "items": [{"question": "Кошка", "answers": ["cat"]}, {"question": "Собака", "answers": ["dog"]}, {"question": "Лошадь", "answers": ["horse"]}, {"question": "Корова", "answers": ["cow"]}, {"question": "Свинья", "answers": ["pig"]}, {"question": "Кролик", "answers": ["rabbit"]}, {"question": "Птица", "answers": ["bird"]}, {"question": "Рыба", "answers": ["fish"]}, {"question": "Лев", "answers": ["lion"]}, {"question": "Тигр", "answers": ["tiger"]}]};
+document.querySelector("h1").textContent = data.title;
+const content = document.querySelector("#content");
+const progress = document.querySelector("#progress");
+function add(parent, tag, text, className = "") {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  item.className = className;
+  parent.append(item);
+  return item;
+}
+
+let queue = [], score = 0, mistakes = 0;
+// Е и ё, заглавные буквы и лишние пробелы ошибкой не считаются.
+const simplify = (text) => text.toLowerCase().replaceAll("ё", "е")
+  .replace(/[\s]+/g, " ").trim().replace(/[ .!?]+$/, "");
+function start() {
+  queue = [...data.items];
+  for (let i = queue.length - 1; i > 0; i -= 1) {
+    const other = Math.floor(Math.random() * (i + 1));
+    [queue[i], queue[other]] = [queue[other], queue[i]];
+  }
+  score = mistakes = 0;
+  showQuestion();
+}
+function showQuestion() {
+  content.replaceChildren();
+  if (!queue.length) {
+    progress.textContent = "Тренировка закончена";
+    add(content, "div", `Ошибок: ${mistakes}`, "card").style.fontSize = "1.4rem";
+    add(content, "button", "Начать заново", "main").onclick = start;
+    return;
+  }
+  const item = queue.shift();
+  progress.textContent = `Осталось: ${queue.length + 1}. Выучено: ${score}`;
+  const form = add(content, "form", "", "card");
+  add(form, "strong", item.question);
+  const input = add(form, "input", "", "answer");
+  input.setAttribute("aria-label", "Ваш ответ");
+  input.autocomplete = "off";
+  const button = add(form, "button", "Проверить", "main");
+  const message = add(form, "p", "");
+  message.setAttribute("role", "status");
+  input.focus();
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (input.disabled) {
+      showQuestion();
+      return;
+    }
+    if (!input.value.trim()) return;
+    const isRight = item.answers.some((answer) => simplify(answer) === simplify(input.value));
+    if (isRight) score += 1;
+    else {
+      mistakes += 1;
+      // Трудный вопрос появится ещё раз.
+      queue.push(item);
+    }
+    message.textContent = isRight ? "Верно!" : `Правильный ответ: ${item.answers[0]}`;
+    input.classList.add(isRight ? "right" : "wrong");
+    input.disabled = true;
+    button.textContent = "Дальше";
+    button.focus();
+  };
+}
+start();
+
+</script>
+</body>
+</html>

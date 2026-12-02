@@ -22,6 +22,8 @@ NEWS_FEEDS = {
     "Хабр": "https://habr.com/ru/rss/news/",
     "N + 1": "https://nplus1.ru/rss",
 }
+# Читается только для новостей о космосе: в общих лентах их бывает ноль за день.
+SPACE_FEED = ("Хабр · Астрономия", "https://habr.com/ru/rss/hubs/astronomy/articles/")
 MAX_NEWS = 10
 MAX_NEWS_TEXT = 250
 
@@ -77,7 +79,16 @@ def research(query: str, language: str = "ru", get: Get = download) -> list[dict
 # Слова темы часто нет в самой новости, зато эти ленты целиком посвящены таким темам.
 TOPIC_FEEDS = (
     (re.compile(r"технолог|\bit\b|\bит\b|айти|программ|компьютер|гаджет", re.IGNORECASE), ("Хабр",)),
-    (re.compile(r"наук|научн|космос|открыти", re.IGNORECASE), ("N + 1",)),
+    (re.compile(r"наук|научн|открыти", re.IGNORECASE), ("N + 1",)),
+)
+# В новостях о космосе само слово «космос» встречается редко: пишут про МКС, ракеты и Марс.
+# Поэтому такие новости ищем по словам темы во всех лентах.
+TOPIC_WORDS = (
+    (re.compile(r"космо|космич|астроном", re.IGNORECASE), re.compile(
+        # Только начало слова: иначе «оскорбит» нашлось бы по «орбит».
+        r"(?<![а-яёa-z])(?:космо|космич|мкс|ракета-носит|спутник|орбит|луна|луны|луну|лунн|марс|"
+        r"юпитер|сатурн|венер|nasa|наса|роскосмос|spacex|астроном|телескоп|планет|звёзд|звезд|"
+        r"галакти|астероид|комет|солнечн|космонавт|астронавт)", re.IGNORECASE)),
 )
 
 
@@ -89,8 +100,13 @@ def get_news(topic: str = "", get: Get = download) -> list[dict]:
     """Читает свежие новости. Одна неработающая лента не мешает остальным."""
     roots = meaningful_roots(topic)
     topic_feeds = _find_topic_feeds(topic)
+    topic_words = next((words for asked, words in TOPIC_WORDS if asked.search(topic)), None)
+    sources = dict(NEWS_FEEDS)
+    if topic_words:
+        sources[SPACE_FEED[0]] = SPACE_FEED[1]
+        topic_feeds.add(SPACE_FEED[0])
     feeds = []
-    for source, url in NEWS_FEEDS.items():
+    for source, url in sources.items():
         try:
             items = _parse_xml(get(url)[0]).iter("item")
         except KnowledgeProblem:
@@ -99,9 +115,12 @@ def get_news(topic: str = "", get: Get = download) -> list[dict]:
         for item in items:
             title = html_to_text(item.findtext("title") or "")
             text = html_to_text(item.findtext("description") or "")[:MAX_NEWS_TEXT]
-            is_suitable = (
-                not roots or source in topic_feeds or roots <= meaningful_roots(f"{title} {text}")
-            )
+            if topic_words and source not in topic_feeds:
+                is_suitable = bool(topic_words.search(f"{title} {text}"))
+            else:
+                is_suitable = (
+                    not roots or source in topic_feeds or roots <= meaningful_roots(f"{title} {text}")
+                )
             if title and is_suitable:
                 news.append({
                     "title": title, "text": text, "source": source,

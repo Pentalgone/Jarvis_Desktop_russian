@@ -4,12 +4,13 @@
 import { createKit, formatTime, wait } from "./kit.js";
 import { AGENTS } from "../js/agents.js";
 
-const ROBOTS = ["recordings", "jarvis_deep", "jarvis_radio", "dmitri", "ruslan", "irina", "clone", "fish"];
+// Все роботы из зала агентов. «Тишина» — не робот, у неё нет портрета.
+const ROBOTS = Object.keys(AGENTS).filter((id) => id !== "none");
 // Сколько карточек в группе, сколько групп и сколько столбцов.
 const SIZES = {
   small: { group: 2, kinds: 6, columns: 4 },
-  large: { group: 2, kinds: 8, columns: 4 },
-  triples: { group: 3, kinds: 8, columns: 6 },
+  large: { group: 2, kinds: 7, columns: 7 },
+  triples: { group: 3, kinds: 7, columns: 7 },
 };
 const MEMORY = { 1: 0.3, 2: 0.62, 3: 0.93 };
 const SHOW_MILLISECONDS = 900;
@@ -23,7 +24,7 @@ const kit = await createKit({
   rules: "Открывайте по две карточки. Одинаковые роботы остаются открытыми.\nВ режиме «Тройки» нужно найти трёх одинаковых подряд.\nПротив соперника: нашли пару — ходите ещё раз. Соперник запоминает карточки, и на сложном уровне почти ничего не забывает.",
   options: [
     { id: "mode", title: "Режим", value: "solo", choices: [["solo", "Один на время"], ["versus", "Против соперника"]] },
-    { id: "size", title: "Карточки", value: "small", choices: [["small", "12"], ["large", "16"], ["triples", "Тройки, 24"]] },
+    { id: "size", title: "Карточки", value: "small", choices: [["small", "12"], ["large", "14"], ["triples", "Тройки, 21"]] },
     { id: "level", title: "Память соперника", value: "2", choices: [["1", "Слабая"], ["2", "Хорошая"], ["3", "Отличная"]] },
   ],
   variant: (options) => (options.mode === "solo" ? `solo-${options.size}` : `versus-${options.size}-${options.level}`),

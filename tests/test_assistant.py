@@ -267,3 +267,24 @@ def test_failed_action_does_not_break_assistant(make_assistant):
     jarvis.computer.open_program = fail
     assert "не получилось" in jarvis.handle("открой блокнот").text
     assert "4" in jarvis.handle("сколько будет 2 плюс 2").text
+
+
+@pytest.mark.parametrize("phrase", ["Открой таймер для учёбы", "запусти таймер учебы", "помодоро"])
+def test_study_timer_opens_inside_jarvis(make_assistant, phrase):
+    # Раньше эта просьба искала программу Windows «таймер для учёбы» и падала.
+    jarvis = make_assistant()
+    reply = jarvis.handle(phrase)
+    assert [call[0] for call in jarvis.computer.calls] == ["open_pomodoro"]
+    assert "таймер для учёбы" in reply.text
+
+
+@pytest.mark.parametrize("text, keeps_capital", [
+    ("Юрий Алексеевич Гагарин — первый космонавт.", True),
+    ("МКС летает на высоте 400 км.", True),
+    ("Байкал — самое глубокое озеро. Воды Байкал хранит много.", True),
+    ("Фотосинтез — это питание растений светом.", False),
+    ("Получается 360.", False),
+])
+def test_names_at_the_start_keep_capital_letter(text, keeps_capital):
+    from app.assistant import _starts_with_name
+    assert _starts_with_name(text) is keeps_capital

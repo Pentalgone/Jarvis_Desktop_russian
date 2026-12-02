@@ -239,3 +239,44 @@ def test_wrong_address_is_explained():
 ])
 def test_fact_from_ai_matches_fact_from_conversation(fact, expected):
     assert simplify_fact(fact) == expected
+
+
+def test_space_news_are_found_without_the_word_space():
+    titles = {
+        "ТАСС": ["Ракета «Союз» вывела спутники на орбиту", "Курс рубля вырос"],
+        "Хабр": ["Новый язык программирования"],
+        "N + 1": ["Телескоп «Уэбб» снял далёкую галактику", "Биологи нашли новый вид жуков"],
+    }
+
+    def get(url: str):
+        if url == research.SPACE_FEED[1]:
+            return b"<rss><channel></channel></rss>", "text/xml", "utf-8"
+        source = next(name for name, address in research.NEWS_FEEDS.items() if address == url)
+        items = "".join(f"<item><title>{title}</title></item>" for title in titles[source])
+        return f"<rss><channel>{items}</channel></rss>".encode(), "text/xml", "utf-8"
+
+    found = {item["title"] for item in research.get_news("космос", get)}
+    assert found == {"Ракета «Союз» вывела спутники на орбиту", "Телескоп «Уэбб» снял далёкую галактику"}
+
+
+@pytest.mark.parametrize("title", ["Комиссия проверит оскорбительные высказывания", "Главы МИД обсудили ракеты ПВО"])
+def test_space_words_inside_other_words_do_not_count(title):
+    def get(url: str):
+        if url == research.SPACE_FEED[1]:
+            return b"<rss><channel></channel></rss>", "text/xml", "utf-8"
+        return f"<rss><channel><item><title>{title}</title></item></channel></rss>".encode(), "text/xml", "utf-8"
+
+    with pytest.raises(KnowledgeProblem):
+        research.get_news("космос", get)
+
+
+def test_space_feed_is_read_only_for_space_news():
+    asked = []
+
+    def get(url: str):
+        asked.append(url)
+        return "<rss><channel><item><title>Новость</title></item></channel></rss>".encode(), "text/xml", "utf-8"
+
+    research.get_news("технологии", get)
+    assert research.SPACE_FEED[1] not in asked
+    assert any(item["source"] == research.SPACE_FEED[0] for item in research.get_news("космос", get))

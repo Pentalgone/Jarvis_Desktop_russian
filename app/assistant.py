@@ -41,6 +41,21 @@ from app.understanding.time_parser import parse_when
 logger = logging.getLogger(__name__)
 
 
+def _starts_with_name(text: str) -> bool:
+    """Первую букву не меняем у сокращений («МКС») и имён («Юрий Гагарин — …»)."""
+    first_words = text.split()[:2]
+    if not first_words or not first_words[0][:1].isupper():
+        return False
+    if text[:2].isupper():
+        return True
+    # «Юрий Алексеевич»: два слова подряд с большой буквы — это имя.
+    if len(first_words) == 2 and first_words[1][:1].isupper():
+        return True
+    # Слово, которое и в середине текста пишется с большой буквы, тоже имя: «Байкал».
+    word = re.sub(r"\W+$", "", first_words[0])
+    return re.search(rf"[^.!?]\s{re.escape(word)}\b", text[len(word):]) is not None
+
+
 class Assistant(AssistantCommands, AssistantConversation):
     """Соединяет понимание речи, память, действия и облачный ИИ."""
 
@@ -201,6 +216,16 @@ class Assistant(AssistantCommands, AssistantConversation):
         answer = f"открываю игру «{games.GAMES[game]}» на вкладке «Игры». Удачи!"
         return Reply(self._say(answer), phrase="opening")
 
+    def _open_pomodoro(self) -> Reply:
+        self._accept()
+        try:
+            self.computer.open_pomodoro()
+        except OSError:
+            logger.exception("Таймер не открылся")
+            return Reply(self._say("таймер не открылся. Попробуйте ещё раз."), phrase="failed")
+        return Reply(self._say("открываю таймер для учёбы. Чтобы он пошёл, нажмите «Начать»."),
+                     phrase="opening")
+
     def _accept(self) -> None:
         """Один раз подтверждает команду, не дожидаясь результата."""
         if not self._is_accepted:
@@ -240,6 +265,8 @@ class Assistant(AssistantCommands, AssistantConversation):
         if game:
             # Для готовой игры ИИ не нужен, поэтому она открывается сразу.
             return self._open_game(game)
+        if games.is_pomodoro_request(text):
+            return self._open_pomodoro()
 
         sum_request = SUM_REQUEST.fullmatch(text.strip())
         if sum_request:
@@ -565,9 +592,7 @@ class Assistant(AssistantCommands, AssistantConversation):
             text = re.sub(rf"^{DEFAULT_ADDRESS}[,!]?\s+", "", text, flags=re.IGNORECASE)
         if normalize_text(text).startswith(normalize_text(address)):
             return text[:1].upper() + text[1:]
-        # В сокращениях вроде «МКС» первую букву менять нельзя.
-        is_abbreviation = len(text) > 1 and text[:2].isupper()
-        return f"{address}, {text if is_abbreviation else text[:1].lower() + text[1:]}"
+        return f"{address}, {text if _starts_with_name(text) else text[:1].lower() + text[1:]}"
 
     @staticmethod
     def _greeting_phrase(now: datetime) -> str:

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Столицы Европы</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; padding: 24px 16px; background: #08131d; color: #e4eff5;
+  font: 18px/1.5 "Segoe UI", sans-serif; }
+main { max-width: 720px; margin: auto; }
+h1 { margin: 0 0 8px; color: #ffe0a8; font-size: 1.7rem; }
+#progress { color: #9db4c2; }
+.card { width: 100%; margin: 18px 0; padding: 24px; border: 1px solid #294555; border-radius: 22px;
+  background: #0f2130; color: inherit; font: inherit; overflow-wrap: anywhere; }
+.flip { min-height: 240px; font-size: 1.4rem; text-align: center; cursor: pointer; }
+button { min-height: 48px; padding: 10px 18px; border: 1px solid #294555; border-radius: 16px;
+  background: #17303f; color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #8fd3ff; }
+.option { display: block; width: 100%; margin-top: 10px; text-align: left; }
+.right { border-color: #6ee7a8; background: #164634; }
+.wrong { border-color: #ff8b78; background: #4a2420; }
+.main { border-color: #ffb454; background: #ffb454; color: #08131d; font-weight: 600; }
+.answer { display: block; width: 100%; min-height: 48px; margin: 14px 0; padding: 10px 14px;
+  border: 1px solid #294555; border-radius: 14px; background: #08131d; color: inherit; font: inherit; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>
+</head>
+<body>
+<main><h1></h1><p id="progress" aria-live="polite"></p><div id="content"></div></main>
+<script>
+const data = {"title": "Столицы Европы", "items": [{"front": "Франция", "back": "Париж"}, {"front": "Германия", "back": "Берлин"}, {"front": "Италия", "back": "Рим"}, {"front": "Испания", "back": "Мадрид"}, {"front": "Великобритания", "back": "Лондон"}, {"front": "Польша", "back": "Варшава"}, {"front": "Греция", "back": "Афины"}, {"front": "Австрия", "back": "Вена"}]};
+document.querySelector("h1").textContent = data.title;
+const content = document.querySelector("#content");
+const progress = document.querySelector("#progress");
+function add(parent, tag, text, className = "") {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  item.className = className;
+  parent.append(item);
+  return item;
+}
+
+let number = 0, isBack = false;
+function showCard() {
+  const item = data.items[number];
+  progress.textContent =
+    `Карточка ${number + 1} из ${data.items.length}. Нажмите на неё, чтобы перевернуть`;
+  content.replaceChildren();
+  const card = add(content, "button", isBack ? item.back : item.front, "card flip");
+  card.onclick = () => { isBack = !isBack; showCard(); };
+  const row = add(content, "div", "", "row");
+  const move = (step) => () => {
+    number = (number + step + data.items.length) % data.items.length;
+    isBack = false;
+    showCard();
+  };
+  add(row, "button", "Назад").onclick = move(-1);
+  add(row, "button", "Дальше", "main").onclick = move(1);
+  card.focus();
+}
+showCard();
+
+</script>
+</body>
+</html>
