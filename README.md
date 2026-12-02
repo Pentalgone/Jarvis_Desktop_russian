@@ -23,13 +23,9 @@
   <a href="#-игры">Игры</a> &nbsp;•&nbsp;
   <a href="#-окно-и-оформление">Оформление</a> &nbsp;•&nbsp;
   <a href="#-как-запустить">Запуск</a> &nbsp;•&nbsp;
-  <a href="docs/GUIDE.md">Руководство</a>
+  <a href="docs/guide.md">Руководство</a>
 </p>
 
-<p align="center">
-  <a href="https://truealex2011.github.io/Jarvis_Desktop/demo/"><img src="https://img.shields.io/badge/%E2%96%B6%20%D0%9F%D0%BE%D1%82%D1%80%D0%BE%D0%B3%D0%B0%D1%82%D1%8C%20%D0%BE%D0%BA%D0%BD%D0%BE%20%D0%B2%20%D0%B1%D1%80%D0%B0%D1%83%D0%B7%D0%B5%D1%80%D0%B5-ff8a3c?style=for-the-badge&labelColor=1a1a1f" alt="Потрогать окно в браузере"></a>
-</p>
-<p align="center"><sub>В браузере открывается то же окно с записанными заранее ответами, а настоящий Джарвис работает в Windows.</sub></p>
 
 <br>
 
@@ -167,7 +163,7 @@ GigaChat уже встроен.
 раскладывает их по слайдам, а на последнем слайде указывает авторов. Готовый файл сразу
 открывается в PowerPoint. Вот все восемь слайдов той самой презентации из ролика (файл лежит в [`examples`](examples)):
 
-<a href="examples/Космос%20последний%20рубеж.pptx"><img src="docs/readme/space_slides.jpg" alt="Восемь слайдов презентации «Космос: последний рубеж»" width="100%"></a>
+<a href="examples/space_presentation.pptx"><img src="docs/readme/space_slides.jpg" alt="Восемь слайдов презентации «Космос: последний рубеж»" width="100%"></a>
 
 Потом её можно менять словами: «добавь слайд про Марс», «поменяй картинку на втором слайде».
 
@@ -183,7 +179,7 @@ GigaChat уже встроен.
 Настоящий документ Word: заголовки, подписи к рисункам, список источников. Вот страницы того самого
 реферата из ролика (файл лежит в [`examples`](examples)):
 
-<a href="examples/Озеро%20Байкал%20уникальный%20природный%20резервуар.docx"><img src="docs/readme/baikal_pages.jpg" alt="Три страницы реферата «Озеро Байкал: уникальный природный резервуар»" width="100%"></a>
+<a href="examples/baikal_essay.docx"><img src="docs/readme/baikal_pages.jpg" alt="Три страницы реферата «Озеро Байкал: уникальный природный резервуар»" width="100%"></a>
 
 </details>
 
@@ -196,7 +192,7 @@ GigaChat уже встроен.
 
 Получившийся файл — таблица оценок и столбчатая диаграмма (лежит в [`examples`](examples)):
 
-<a href="examples/Оценки.xlsx"><img src="docs/readme/grades_excel.jpg" alt="Таблица оценок по предметам и столбчатая диаграмма" width="100%"></a>
+<a href="examples/school_grades.xlsx"><img src="docs/readme/grades_excel.jpg" alt="Таблица оценок по предметам и столбчатая диаграмма" width="100%"></a>
 
 </details>
 
@@ -250,15 +246,15 @@ GigaChat уже встроен.
 <table>
 <tr>
 <td align="center" width="33%">
-  <a href="examples/Солнечная%20система.html"><img src="docs/readme/example_quiz.gif" alt="Тест про Солнечную систему" width="100%"></a><br>
+  <a href="examples/solar_system_quiz.html"><img src="docs/readme/example_quiz.gif" alt="Тест про Солнечную систему" width="100%"></a><br>
   <b>Тест</b><br><sub>«Сделай тест из 6 вопросов про Солнечную систему»</sub>
 </td>
 <td align="center" width="33%">
-  <a href="examples/Столицы%20Европы.html"><img src="docs/readme/example_cards.gif" alt="Карточки со столицами Европы" width="100%"></a><br>
+  <a href="examples/europe_capitals_cards.html"><img src="docs/readme/example_cards.gif" alt="Карточки со столицами Европы" width="100%"></a><br>
   <b>Карточки</b><br><sub>«Сделай карточки для запоминания: 8 столиц Европы»</sub>
 </td>
 <td align="center" width="33%">
-  <a href="examples/Калькулятор%20калорий%20для%20школьника.html"><img src="docs/readme/example_calc.gif" alt="Калькулятор калорий" width="100%"></a><br>
+  <a href="examples/calorie_calculator.html"><img src="docs/readme/example_calc.gif" alt="Калькулятор калорий" width="100%"></a><br>
   <b>Сайт-калькулятор</b><br><sub>«Сделай сайт-калькулятор калорий для школьника с красивым дизайном»</sub>
 </td>
 </tr>
@@ -391,7 +387,7 @@ GigaChat уже встроен.
 </tr>
 </table>
 
-Полный список с пояснениями — в [руководстве](docs/GUIDE.md#что-можно-попросить).
+Полный список с пояснениями — в [руководстве](docs/guide.md#что-можно-попросить).
 
 </details>
 
@@ -492,7 +488,7 @@ flowchart LR
 - Ключи шифрует Windows. Из фотографий удаляются скрытые данные, например место съёмки.
 - Режим разрешений выбираете вы, и ИИ не может его изменить.
 
-Все правила и что именно уходит в облако — в [руководстве](docs/GUIDE.md#безопасность).
+Все правила и что именно уходит в облако — в [руководстве](docs/guide.md#безопасность).
 
 </details>
 
@@ -514,7 +510,7 @@ python -m venv .venv
 
 Голоса и распознавание речи лежат в папке `voice_models`, её нужно скопировать отдельно.
 Как собрать программу для друзей, подключить другой ИИ или поставить свой голос — в
-[подробном руководстве](docs/GUIDE.md).
+[подробном руководстве](docs/guide.md).
 
 <details>
 <summary><b>🧪 Проверки</b></summary>
@@ -557,5 +553,5 @@ node tests\check_games.js
 Робот «Джарвис» — фанатская работа по мотивам брони Железного человека. Персонаж и его образ
 принадлежат Marvel; проект с Marvel не связан. Модель робота сделана в проекте, чужие 3D-файлы
 не использованы. Фотографии в примерах — с Wikimedia Commons, авторы указаны в самих файлах.
-Лицензии библиотек и голосов — в <a href="docs/GUIDE.md">руководстве</a>.
+Лицензии библиотек и голосов — в <a href="docs/guide.md">руководстве</a>.
 </sub></p>

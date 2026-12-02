@@ -10,7 +10,7 @@
     .\\.venv\\Scripts\\python.exe tools\\install_voice_pack.py
 
 По умолчанию архив ищется рядом с проектом как jarvis-voice-pack*.rar.
-Записи кладутся в %LOCALAPPDATA%\\Jarvis\\voice_phrases, как описано в docs/GUIDE.md.
+Записи кладутся в %LOCALAPPDATA%\\Jarvis\\voice_phrases, как описано в docs/guide.md.
 """
 
 from __future__ import annotations
