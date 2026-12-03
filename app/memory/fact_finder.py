@@ -26,11 +26,29 @@ RETOLD_TASTE = re.compile(
     r"(?:любит|обожает|нрав[ия]тся)\s+(?P<fact>.{2,120})$",
     re.IGNORECASE,
 )
+# Так ИИ пересказывает имя и город. Они должны попасть в досье, а не в общий список.
+RETOLD_NAME = re.compile(
+    r"^(?:имя\s+пользователя\s*(?:—|–|-|:|это)?|пользователя\s+зовут)\s+(?P<fact>[\w-]{2,30})$",
+    re.IGNORECASE,
+)
+RETOLD_CITY = re.compile(
+    r"^пользователь\s+(?:живёт|живет|находится)\s+в\s+(?:городе\s+)?"
+    r"(?P<fact>[\w -]{2,40})$",
+    re.IGNORECASE,
+)
 
 
 def simplify_fact(text: str) -> tuple[str, str]:
     """Возвращает вид и текст факта от ИИ, чтобы он не повторял уже сохранённый."""
     cleaned = text.strip().rstrip(" .!")
+    # ИИ иногда передаёт слова пользователя как есть: «Меня зовут Алексей».
+    said = find_facts(cleaned)
+    if said and said[0][0] != "other":
+        return said[0]
+    if match := RETOLD_NAME.match(cleaned):
+        return "name", match["fact"].strip()
+    if match := RETOLD_CITY.match(cleaned):
+        return "city", to_nominative(match["fact"].strip())
     match = RETOLD_TASTE.match(cleaned)
     if match:
         return ("dislike" if match["not"] else "like"), match["fact"].strip()
