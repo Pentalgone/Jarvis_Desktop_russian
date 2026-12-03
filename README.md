@@ -36,7 +36,7 @@
 > |---|---|
 > | 🎬 Видеовизитка (1:59) | [`contest/Бакланов_Алексей_15_Десктоп_Видео.mp4`](contest/Бакланов_Алексей_15_Десктоп_Видео.mp4) |
 > | 📊 Презентация | [`contest/Бакланов_Алексей_15_Десктоп_Презентация.pptx`](contest/Бакланов_Алексей_15_Десктоп_Презентация.pptx) |
-> | 💻 Готовая программа (.exe) | архив `Бакланов_Алексей_15_Десктоп.zip` в [Releases](https://github.com/truealex2011/Jarvis_Desktop/releases/latest) |
+> | 💻 Готовая программа (.exe) | [скачать архив `Baklanov_Aleksey_15_Desktop.zip`](https://github.com/truealex2011/Jarvis_Desktop/releases/latest/download/Baklanov_Aleksey_15_Desktop.zip) (584 МБ) |
 >
 > Распакуйте архив и запустите `jarvis.exe`: ИИ и голос работают сразу, ключи вводить не нужно.
 > В архиве лежит инструкция с простыми командами для проверки.
@@ -510,7 +510,7 @@ flowchart LR
 
 ## 🚀 Как запустить
 
-**Готовая программа.** Скачайте `Бакланов_Алексей_15_Десктоп.zip` из [Releases](https://github.com/truealex2011/Jarvis_Desktop/releases/latest), распакуйте архив, откройте папку `jarvis` и запустите `jarvis.exe`.
+**Готовая программа.** Скачайте `Baklanov_Aleksey_15_Desktop.zip` из [Releases](https://github.com/truealex2011/Jarvis_Desktop/releases/latest), распакуйте архив, откройте папку `jarvis` и запустите `jarvis.exe`.
 После первого запуска на рабочем столе и в меню «Пуск» появится ярлык **«Джарвис»**.
 Python и ключ ИИ не нужны — всё уже внутри.
 
