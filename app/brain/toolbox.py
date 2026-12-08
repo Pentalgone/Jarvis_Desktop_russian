@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from app.actions.calculator import calculate
+from app.actions.project_workspace import ProjectWorkspace, WorkspaceError
 from app.actions.ai_office import (
     check_ai_office,
     create_ai_office_task,
@@ -261,6 +262,80 @@ def _create_system_tools(computer: Any) -> list[Tool]:
     ]
 
 
+
+def _create_project_workspace_tools() -> list[Tool]:
+    """Read-only project access. Every disclosure requires a separate confirmation."""
+    workspace = ProjectWorkspace()
+
+    def guarded(action: Callable[..., str], **arguments: Any) -> str:
+        try:
+            return action(**arguments)
+        except WorkspaceError as error:
+            raise ToolFailure(str(error)) from error
+
+    def confirm(action: str, data: dict[str, Any]) -> str:
+        project = data.get("project", "")
+        path = data.get("path", ".")
+        return (
+            f"разрешить JARVIS прочитать данные проекта {project} ({action}: {path}) "
+            "и передать полученный текст подключённой ИИ-модели? "
+            "Автоматическое обнаружение секретов не гарантирует 100% защиту."
+        )
+
+    return [
+        Tool(
+            "project_list_directory",
+            "Показать файлы и папки только внутри разрешённых проектов jarvis и ai_office. "
+            "Только чтение; каждый запрос требует отдельного подтверждения.",
+            {"project": text_field(enum=["jarvis", "ai_office"]), "path": text_field("Относительный путь или точка для корня")},
+            lambda project, path: guarded(workspace.list_directory, project=project, path=path),
+            returns_untrusted=True,
+            locked_confirmation=True,
+            confirmation=lambda data: confirm("список папки", data),
+        ),
+        Tool(
+            "project_read_file",
+            "Прочитать текстовый файл из разрешённого проекта. Нельзя читать .env, .git, .venv, ключи и бинарные файлы. "
+            "Передача содержимого ИИ требует отдельного подтверждения.",
+            {"project": text_field(enum=["jarvis", "ai_office"]), "path": text_field("Относительный путь к файлу")},
+            lambda project, path: guarded(workspace.read_file, project=project, path=path),
+            returns_untrusted=True,
+            locked_confirmation=True,
+            confirmation=lambda data: confirm("чтение файла", data),
+        ),
+        Tool(
+            "project_search_text",
+            "Найти текст в поддерживаемых текстовых файлах внутри разрешённого проекта. Только чтение.",
+            {"project": text_field(enum=["jarvis", "ai_office"]), "query": text_field("Текст для поиска"),
+             "path": text_field("Относительная папка или файл для поиска")},
+            lambda project, query, path: guarded(
+                workspace.search_text, project=project, query=query, path=path
+            ),
+            returns_untrusted=True,
+            locked_confirmation=True,
+            confirmation=lambda data: confirm("поиск текста", data),
+        ),
+        Tool(
+            "project_git_status",
+            "Получить Git status выбранного проекта. Запускается только фиксированная команда git status --short --branch.",
+            {"project": text_field(enum=["jarvis", "ai_office"])},
+            lambda project: guarded(workspace.git_status, project=project),
+            returns_untrusted=True,
+            locked_confirmation=True,
+            confirmation=lambda data: confirm("Git status", data),
+        ),
+        Tool(
+            "project_git_diff",
+            "Прочитать diff отслеживаемых изменений выбранного проекта. Не включает untracked файлы. Только чтение.",
+            {"project": text_field(enum=["jarvis", "ai_office"])},
+            lambda project: guarded(workspace.git_diff, project=project),
+            returns_untrusted=True,
+            locked_confirmation=True,
+            confirmation=lambda data: confirm("Git diff", data),
+        ),
+    ]
+
+
 def create_tools(
     computer: Any, memory: MemoryStore, get_time: Callable[[], datetime],
     get_brain: Callable[[], Any | None] = lambda: None,
@@ -268,6 +343,7 @@ def create_tools(
     """Связывает описания действий с функциями компьютера и памяти."""
 
     return [
+        *_create_project_workspace_tools(),
         Tool("check_ai_office", "Проверить подключение к локальному AI Office. Только чтение, ничего не меняет",
              {}, check_ai_office, returns_untrusted=True),
         Tool("list_ai_office_agents", "Получить список сотрудников AI Office: имя, роль и статус. Только чтение",
