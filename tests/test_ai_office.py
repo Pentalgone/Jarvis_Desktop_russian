@@ -201,3 +201,42 @@ def test_get_run_status_rejects_invalid_ids_without_network(monkeypatch):
     for run_id in (0, -1, "9", True, None):
         with pytest.raises(ValueError):
             ai_office.get_ai_office_run_status(run_id)
+
+
+def test_get_task_returns_report_and_safe_fields(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.full_url, request.method, timeout))
+        return FakeResponse({
+            "id": 101,
+            "title": "Проверка системы",
+            "description": "Проверить AI Office",
+            "status": "completed",
+            "parent_task_id": None,
+            "final_report": "Проверка завершена успешно",
+            "unexpected_private_field": "must not be returned",
+        })
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+
+    result = json.loads(ai_office.get_ai_office_task(101))
+    assert result == {
+        "id": 101,
+        "title": "Проверка системы",
+        "description": "Проверить AI Office",
+        "status": "completed",
+        "parent_task_id": None,
+        "final_report": "Проверка завершена успешно",
+    }
+    assert calls == [("http://127.0.0.1:8000/tasks/101", "GET", ai_office.READ_TIMEOUT_SECONDS)]
+
+
+def test_get_task_rejects_invalid_id_without_network(monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Network must not be called for invalid IDs")
+
+    monkeypatch.setattr(ai_office, "urlopen", fail_if_called)
+    for task_id in (0, -1, "101", True, None):
+        with pytest.raises(ValueError):
+            ai_office.get_ai_office_task(task_id)
