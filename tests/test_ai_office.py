@@ -404,7 +404,8 @@ def test_get_assignment_returns_result_and_error_without_mutation(monkeypatch):
         calls.append((request.full_url, request.method))
         return FakeResponse([
             {"id": 1, "task_id": 2, "agent_id": 3, "status": "failed",
-             "result": "Сформированный отчёт", "error": "Ошибка обработки"},
+             "result": "Сформированный отчёт", "error": "Ошибка обработки",
+             "instructions": "Не передавать в JARVIS"},
             {"id": 2, "task_id": 3, "agent_id": 4, "status": "completed", "result": "ok"},
         ])
 
@@ -413,6 +414,7 @@ def test_get_assignment_returns_result_and_error_without_mutation(monkeypatch):
     assert result["result"] == "Сформированный отчёт"
     assert result["error"] == "Ошибка обработки"
     assert result["status"] == "failed"
+    assert "instructions" not in result
     assert calls == [("http://127.0.0.1:8000/assignments", "GET")]
 
 
