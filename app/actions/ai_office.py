@@ -1,7 +1,7 @@
 """Подключение к локальному AI Office.
 
-Чтение доступно через GET. Создание задачи выполняется отдельным POST
-после явного подтверждения пользователя. Этот модуль НЕ запускает рабочий цикл.
+Чтение доступно через GET. Создание задачи и запуск рабочего цикла выполняются
+отдельными подтверждаемыми действиями. Автоматических повторов POST нет.
 """
 
 import json
@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 BASE_URL = "http://127.0.0.1:8000"
 READ_TIMEOUT_SECONDS = 3
 CREATE_TIMEOUT_SECONDS = 120
+ACTION_TIMEOUT_SECONDS = 10
 MAX_AGENTS = 50
 MAX_TASK_REQUEST_LENGTH = 8000
 
@@ -24,7 +25,11 @@ def _decode_json(response):
 
 def _get_json(path: str):
     """Получает JSON только с фиксированного локального адреса и разрешённых GET-путей."""
-    if path not in {"/health", "/agents"}:
+    allowed = path in {"/health", "/agents"} or (
+        path.startswith("/ai/runs/") and path.removeprefix("/ai/runs/").isdigit()
+        and int(path.removeprefix("/ai/runs/")) > 0
+    )
+    if not allowed:
         raise ValueError("Недопустимый адрес AI Office.")
     request = Request(f"{BASE_URL}{path}", method="GET")
     try:
@@ -58,7 +63,6 @@ def _post_json(path: str, payload: dict):
                 raise RuntimeError(f"AI Office вернул HTTP {response.status}.")
             return _decode_json(response)
     except HTTPError as error:
-        # HTTPError response body is useful for validation errors; it is not retried.
         try:
             detail = json.loads(error.read().decode("utf-8")).get("detail")
         except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
@@ -66,10 +70,36 @@ def _post_json(path: str, payload: dict):
         message = str(detail)[:500] if detail else f"HTTP {error.code}"
         raise RuntimeError(f"AI Office не создал задачу: {message}") from None
     except (URLError, TimeoutError, OSError):
-        # The server may have committed the task before the connection failed.
         raise RuntimeError(
             "Не удалось получить ответ AI Office. Не отправляй эту задачу повторно, "
             "пока не проверишь список задач: сервер мог успеть её создать."
+        ) from None
+
+
+def _post_empty(path: str):
+    """Ставит в очередь только рабочий цикл конкретной основной задачи."""
+    prefix = "/ai/tasks/"
+    suffix = "/run"
+    task_id_text = path[len(prefix):-len(suffix)] if path.startswith(prefix) and path.endswith(suffix) else ""
+    if not task_id_text.isdigit() or int(task_id_text) <= 0:
+        raise ValueError("Недопустимый адрес запуска AI Office.")
+    request = Request(f"{BASE_URL}{path}", method="POST")
+    try:
+        with urlopen(request, timeout=ACTION_TIMEOUT_SECONDS) as response:
+            if response.status not in {200, 202}:
+                raise RuntimeError(f"AI Office вернул HTTP {response.status}.")
+            return _decode_json(response)
+    except HTTPError as error:
+        try:
+            detail = json.loads(error.read().decode("utf-8")).get("detail")
+        except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
+            detail = None
+        message = str(detail)[:500] if detail else f"HTTP {error.code}"
+        raise RuntimeError(f"AI Office не поставил задачу в очередь: {message}") from None
+    except (URLError, TimeoutError, OSError):
+        raise RuntimeError(
+            "Не удалось получить подтверждение запуска. Рабочий цикл мог попасть "
+            "в очередь. Не запускай повторно, сначала проверь состояние задачи."
         ) from None
 
 
@@ -118,4 +148,28 @@ def create_ai_office_task(request_text: str) -> str:
     result = _post_json("/ai/tasks/execute", {"request": request_text})
     if not isinstance(result, dict) or not isinstance(result.get("main_task"), dict):
         raise RuntimeError("AI Office вернул неожиданный ответ при создании задачи.")
+    if not isinstance(result["main_task"].get("id"), int):
+        raise RuntimeError("AI Office создал ответ без корректного номера основной задачи.")
+    return json.dumps(result, ensure_ascii=False, indent=2)
+
+
+def start_ai_office_task(task_id: int) -> str:
+    """Ставит рабочий цикл основной задачи в очередь; запуск требует подтверждения."""
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id <= 0:
+        raise ValueError("Нужен положительный номер основной задачи.")
+    result = _post_empty(f"/ai/tasks/{task_id}/run")
+    if not isinstance(result, dict) or not isinstance(result.get("id"), int):
+        raise RuntimeError("AI Office вернул неожиданный ответ при постановке запуска в очередь.")
+    if result.get("task_id") != task_id:
+        raise RuntimeError("AI Office вернул запуск для другой задачи. Проверь состояние вручную.")
+    return json.dumps(result, ensure_ascii=False, indent=2)
+
+
+def get_ai_office_run_status(run_id: int) -> str:
+    """Читает состояние запуска AI Office без изменения данных."""
+    if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id <= 0:
+        raise ValueError("Нужен положительный номер запуска.")
+    result = _get_json(f"/ai/runs/{run_id}")
+    if not isinstance(result, dict) or result.get("id") != run_id:
+        raise RuntimeError("AI Office вернул неожиданный ответ о запуске.")
     return json.dumps(result, ensure_ascii=False, indent=2)
