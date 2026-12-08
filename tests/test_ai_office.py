@@ -391,7 +391,8 @@ def test_read_allowlist_accepts_only_task_messages_and_events(monkeypatch):
     assert ai_office._get_json("/tasks/101/events") == []
     assert len(calls) == 2
     for path in ["/tasks/0/messages", "/tasks/101/messages?x=1",
-                 "/tasks/101/unknown", "/tasks/101/events/1"]:
+                 "/tasks/101/unknown", "/tasks/101/events/1",
+                 "http://example.com/tasks/101/messages"]:
         with pytest.raises(ValueError):
             ai_office._get_json(path)
 
