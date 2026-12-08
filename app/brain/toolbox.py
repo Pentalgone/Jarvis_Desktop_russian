@@ -276,9 +276,10 @@ def _project_workspace_confirmation(action: str, data: dict[str, Any]) -> str:
     project = data.get("project", "")
     path = data.get("path", ".")
     return (
-        f"разрешить JARVIS прочитать данные проекта {project} "
-        f"({action}: {path}) и передать полученный текст подключённой "
-        "ИИ-модели? Автоматическое обнаружение секретов не гарантирует 100% защиту."
+        f"разрешить JARVIS в рамках текущей задачи читать разрешённые файлы "
+        f"и папки проекта {project} и передавать прочитанные данные подключённой "
+        "ИИ-модели? Доступ только для чтения; автоматическое обнаружение секретов "
+        "не гарантирует 100% защиту."
     )
 
 
@@ -288,7 +289,7 @@ def _create_project_read_tools(workspace: ProjectWorkspace) -> list[Tool]:
         Tool(
             "project_list_directory",
             "Показать файлы и папки только внутри разрешённых проектов jarvis и ai_office. "
-            "Только чтение; каждый запрос требует отдельного подтверждения.",
+            "Только чтение; одно подтверждение разрешает чтение этого проекта до завершения текущей задачи.",
             {
                 "project": text_field(enum=["jarvis", "ai_office"]),
                 "path": text_field("Относительный путь или точка для корня"),
@@ -298,6 +299,7 @@ def _create_project_read_tools(workspace: ProjectWorkspace) -> list[Tool]:
             ),
             returns_untrusted=True,
             locked_confirmation=True,
+            approval_scope=lambda data: f"project-read:{data['project']}",
             confirmation=lambda data: _project_workspace_confirmation(
                 "список папки", data
             ),
@@ -305,7 +307,7 @@ def _create_project_read_tools(workspace: ProjectWorkspace) -> list[Tool]:
         Tool(
             "project_read_file",
             "Прочитать текстовый файл из разрешённого проекта. Нельзя читать .env, .git, "
-            ".venv, ключи и бинарные файлы. Передача содержимого ИИ требует отдельного подтверждения.",
+            ".venv, ключи и бинарные файлы. Передача содержимого ИИ требует согласия; оно действует только для текущей задачи и выбранного проекта.",
             {
                 "project": text_field(enum=["jarvis", "ai_office"]),
                 "path": text_field("Относительный путь к файлу"),
@@ -315,13 +317,14 @@ def _create_project_read_tools(workspace: ProjectWorkspace) -> list[Tool]:
             ),
             returns_untrusted=True,
             locked_confirmation=True,
+            approval_scope=lambda data: f"project-read:{data['project']}",
             confirmation=lambda data: _project_workspace_confirmation(
                 "чтение файла", data
             ),
         ),
         Tool(
             "project_search_text",
-            "Найти текст в поддерживаемых текстовых файлах внутри разрешённого проекта. Только чтение.",
+            "Найти текст в поддерживаемых текстовых файлах внутри разрешённого проекта. Только чтение; согласие действует в рамках текущей задачи.",
             {
                 "project": text_field(enum=["jarvis", "ai_office"]),
                 "query": text_field("Текст для поиска"),
@@ -332,6 +335,7 @@ def _create_project_read_tools(workspace: ProjectWorkspace) -> list[Tool]:
             ),
             returns_untrusted=True,
             locked_confirmation=True,
+            approval_scope=lambda data: f"project-read:{data['project']}",
             confirmation=lambda data: _project_workspace_confirmation(
                 "поиск текста", data
             ),
