@@ -140,7 +140,9 @@ class ProjectWorkspace:
         """Читает ограниченный текстовый файл и маскирует похожие на секреты значения."""
         target = self._resolve(project, path)
         if not target.is_file() or target.suffix.lower() not in TEXT_SUFFIXES:
-            raise WorkspaceError(\n                "Разрешено читать только обычные текстовые файлы поддерживаемых типов."\n            )
+            raise WorkspaceError(
+                "Разрешено читать только обычные текстовые файлы поддерживаемых типов."
+            )
         if target.stat().st_size > MAX_FILE_BYTES:
             raise WorkspaceError("Файл слишком большой для безопасного просмотра.")
         try:
