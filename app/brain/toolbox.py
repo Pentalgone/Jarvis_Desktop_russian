@@ -375,6 +375,7 @@ def create_tools(
             create_ai_office_task,
             changes=True,
             always_asks=True,
+            locked_confirmation=True,
             confirmation=lambda data: (
                 "передать директору AI Office это поручение и создать задачи с назначениями: «"
                 + _shorten(data["request"]) + "»? Исполнение пока не начнётся."
@@ -388,6 +389,7 @@ def create_tools(
             start_ai_office_task,
             changes=True,
             always_asks=True,
+            locked_confirmation=True,
             confirmation=lambda data: (
                 f"поставить в очередь выполнение основной задачи AI Office №{data['task_id']}? "
                 "Сотрудники начнут выполнять назначенные подзадачи."
