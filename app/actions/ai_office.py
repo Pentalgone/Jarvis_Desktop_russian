@@ -134,19 +134,19 @@ def list_ai_office_agents() -> str:
     return json.dumps(agents, ensure_ascii=False, indent=2)
 
 
-def create_ai_office_task(request_text: str) -> str:
+def create_ai_office_task(request: str) -> str:
     """Передаёт поручение Director: создаёт план, задачи и назначения, но не запускает их."""
-    if not isinstance(request_text, str):
+    if not isinstance(request, str):
         raise ValueError("Текст задачи должен быть строкой.")
-    request_text = request_text.strip()
-    if not request_text:
+    request = request.strip()
+    if not request:
         raise ValueError("Опиши задачу для AI Office.")
-    if len(request_text) > MAX_TASK_REQUEST_LENGTH:
+    if len(request) > MAX_TASK_REQUEST_LENGTH:
         raise ValueError(
             f"Слишком длинная задача: максимум {MAX_TASK_REQUEST_LENGTH} символов."
         )
 
-    result = _post_json("/ai/tasks/execute", {"request": request_text})
+    result = _post_json("/ai/tasks/execute", {"request": request})
     if not isinstance(result, dict) or not isinstance(result.get("main_task"), dict):
         raise RuntimeError("AI Office вернул неожиданный ответ при создании задачи.")
     if not isinstance(result["main_task"].get("id"), int):
