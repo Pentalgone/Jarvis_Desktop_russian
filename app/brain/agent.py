@@ -95,6 +95,12 @@ class Tool:
     address_field: str = ""
     # Подтвердить можно только на экране: голос легко расслышать неправильно.
     screen_only: bool = False
+    # Нельзя отключить подтверждение даже в режиме «Разрешать всё».
+    locked_confirmation: bool = False
+
+    def __post_init__(self) -> None:
+        if self.locked_confirmation and self.confirmation is None:
+            raise ValueError(f\"Для {self.name} требуется функция подтверждения\")
 
     def schema(self) -> dict[str, Any]:
         """Описание действия в формате, который понимает ИИ."""
@@ -407,10 +413,14 @@ class Agent:
     ) -> str:
         """Решает, нужно ли разрешение. Пустая строка — действие можно выполнить сразу."""
         mode = self._get_mode()
-        if mode == "allow":
-            # Пользователь сам разрешил всё, включая скрипты и выключение компьютера.
-            return ""
         own_question = tool.confirmation(arguments) if tool.confirmation else ""
+        # Отдельный защитный барьер для инструментов, передающих локальные данные ИИ.
+        # Настройка «Разрешать всё» не может отменить это подтверждение.
+        if tool.locked_confirmation:
+            return own_question
+        if mode == "allow":
+            # Пользователь сам разрешил обычные действия, кроме защищённых выше.
+            return ""
         after_untrusted = session.has_untrusted_text
         if own_question and tool.always_asks:
             warning = ". Будьте внимательнее: перед этим я прочитал посторонний текст"
