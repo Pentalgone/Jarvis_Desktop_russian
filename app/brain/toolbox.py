@@ -263,25 +263,28 @@ def _create_system_tools(computer: Any) -> list[Tool]:
 
 
 
+def _guard_project_workspace_action(
+    action: Callable[..., str], **arguments: Any
+) -> str:
+    try:
+        return action(**arguments)
+    except WorkspaceError as error:
+        raise ToolFailure(str(error)) from error
+
+
+def _project_workspace_confirmation(action: str, data: dict[str, Any]) -> str:
+    project = data.get("project", "")
+    path = data.get("path", ".")
+    return (
+        f"разрешить JARVIS прочитать данные проекта {project} "
+        f"({action}: {path}) и передать полученный текст подключённой "
+        "ИИ-модели? Автоматическое обнаружение секретов не гарантирует 100% защиту."
+    )
+
+
 def _create_project_workspace_tools() -> list[Tool]:
     """Read-only project access. Every disclosure requires a separate confirmation."""
     workspace = ProjectWorkspace()
-
-    def guarded(action: Callable[..., str], **arguments: Any) -> str:
-        try:
-            return action(**arguments)
-        except WorkspaceError as error:
-            raise ToolFailure(str(error)) from error
-
-    def confirm(action: str, data: dict[str, Any]) -> str:
-        project = data.get("project", "")
-        path = data.get("path", ".")
-        return (
-            f"разрешить JARVIS прочитать данные проекта {project} ({action}: {path}) "
-            "и передать полученный текст подключённой ИИ-модели? "
-            "Автоматическое обнаружение секретов не гарантирует 100% защиту."
-        )
-
     return [
         Tool(
             "project_list_directory",
@@ -291,23 +294,31 @@ def _create_project_workspace_tools() -> list[Tool]:
                 "project": text_field(enum=["jarvis", "ai_office"]),
                 "path": text_field("Относительный путь или точка для корня"),
             },
-            lambda project, path: guarded(workspace.list_directory, project=project, path=path),
+            lambda project, path: _guard_project_workspace_action(
+                workspace.list_directory, project=project, path=path
+            ),
             returns_untrusted=True,
             locked_confirmation=True,
-            confirmation=lambda data: confirm("список папки", data),
+            confirmation=lambda data: _project_workspace_confirmation(
+                "список папки", data
+            ),
         ),
         Tool(
             "project_read_file",
-            "Прочитать текстовый файл из разрешённого проекта. Нельзя читать .env, .git, .venv, ключи и бинарные файлы. "
-            "Передача содержимого ИИ требует отдельного подтверждения.",
+            "Прочитать текстовый файл из разрешённого проекта. Нельзя читать .env, .git, "
+            ".venv, ключи и бинарные файлы. Передача содержимого ИИ требует отдельного подтверждения.",
             {
                 "project": text_field(enum=["jarvis", "ai_office"]),
                 "path": text_field("Относительный путь к файлу"),
             },
-            lambda project, path: guarded(workspace.read_file, project=project, path=path),
+            lambda project, path: _guard_project_workspace_action(
+                workspace.read_file, project=project, path=path
+            ),
             returns_untrusted=True,
             locked_confirmation=True,
-            confirmation=lambda data: confirm("чтение файла", data),
+            confirmation=lambda data: _project_workspace_confirmation(
+                "чтение файла", data
+            ),
         ),
         Tool(
             "project_search_text",
@@ -317,36 +328,44 @@ def _create_project_workspace_tools() -> list[Tool]:
                 "query": text_field("Текст для поиска"),
                 "path": text_field("Относительная папка или файл для поиска"),
             },
-            lambda project, query, path: guarded(
+            lambda project, query, path: _guard_project_workspace_action(
                 workspace.search_text, project=project, query=query, path=path
             ),
             returns_untrusted=True,
             locked_confirmation=True,
-            confirmation=lambda data: confirm("поиск текста", data),
+            confirmation=lambda data: _project_workspace_confirmation(
+                "поиск текста", data
+            ),
         ),
         Tool(
             "project_git_status",
             "Получить Git status выбранного проекта. Запускается только фиксированная "
             "команда git status --short --branch.",
             {"project": text_field(enum=["jarvis", "ai_office"])},
-            lambda project: guarded(workspace.git_status, project=project),
+            lambda project: _guard_project_workspace_action(
+                workspace.git_status, project=project
+            ),
             returns_untrusted=True,
             locked_confirmation=True,
-            confirmation=lambda data: confirm("Git status", data),
+            confirmation=lambda data: _project_workspace_confirmation(
+                "Git status", data
+            ),
         ),
         Tool(
             "project_git_diff",
             "Прочитать diff отслеживаемых изменений выбранного проекта. "
             "Не включает untracked файлы. Только чтение.",
             {"project": text_field(enum=["jarvis", "ai_office"])},
-            lambda project: guarded(workspace.git_diff, project=project),
+            lambda project: _guard_project_workspace_action(
+                workspace.git_diff, project=project
+            ),
             returns_untrusted=True,
             locked_confirmation=True,
-            confirmation=lambda data: confirm("Git diff", data),
+            confirmation=lambda data: _project_workspace_confirmation(
+                "Git diff", data
+            ),
         ),
     ]
-
-
 def _create_ai_office_status_tools() -> list[Tool]:
     """Инструменты чтения состояния, сотрудников и истории AI Office."""
 
