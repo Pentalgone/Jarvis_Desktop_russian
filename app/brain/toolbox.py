@@ -379,7 +379,10 @@ def _create_project_workspace_tools() -> list[Tool]:
     return [
         *_create_project_read_tools(workspace),
         *_create_project_git_tools(workspace),
-    ]def _create_ai_office_status_tools() -> list[Tool]:
+    ]
+
+
+def _create_ai_office_status_tools() -> list[Tool]:
     """Инструменты чтения состояния, сотрудников и истории AI Office."""
 
     return [
