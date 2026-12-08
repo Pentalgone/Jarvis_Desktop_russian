@@ -64,3 +64,18 @@ def test_git_commands_are_fixed_and_read_only(workspace, monkeypatch):
     assert workspace.git_status("jarvis") == "## main"
     assert calls[0][0][2:] == ["status", "--short", "--branch"]
     assert calls[0][1]["shell"] is False
+
+
+def test_registered_project_tools_always_require_confirmation():
+    from app.brain.toolbox import _create_project_workspace_tools
+
+    tools = _create_project_workspace_tools()
+    names = {tool.name for tool in tools}
+    assert names == {
+        "project_list_directory",
+        "project_read_file",
+        "project_search_text",
+        "project_git_status",
+        "project_git_diff",
+    }
+    assert all(tool.locked_confirmation and tool.confirmation for tool in tools)
