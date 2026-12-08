@@ -7,6 +7,7 @@
 import json
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 BASE_URL = "http://127.0.0.1:8000"
 READ_TIMEOUT_SECONDS = 3
@@ -14,6 +15,8 @@ CREATE_TIMEOUT_SECONDS = 120
 ACTION_TIMEOUT_SECONDS = 10
 MAX_AGENTS = 50
 MAX_TASKS = 20
+MAX_ASSIGNMENTS = 200
+MAX_CAPABILITIES = 200
 MAX_TASK_REQUEST_LENGTH = 8000
 
 
@@ -26,10 +29,29 @@ def _decode_json(response):
 
 def _get_json(path: str):
     """Получает JSON только с фиксированного локального адреса и разрешённых GET-путей."""
-    allowed = path in {"/health", "/agents", "/tasks"} or (
-        path.startswith("/ai/runs/") and path.removeprefix("/ai/runs/").isdigit()
-        and int(path.removeprefix("/ai/runs/")) > 0
+    parsed = urlsplit(path)
+    allowed_paths = {
+        "/health", "/agents", "/tasks", "/assignments", "/capabilities"
+    }
+    allowed = (
+        not parsed.scheme and not parsed.netloc and not parsed.fragment
+        and parsed.path in allowed_paths and not parsed.query
     )
+    if parsed.path == "/dispatcher/candidates" and not parsed.scheme and not parsed.netloc and not parsed.fragment:
+        try:
+            params = parse_qs(parsed.query, strict_parsing=True)
+            allowed = (
+                set(params) == {"skill_code", "min_level"}
+                and len(params["skill_code"]) == 1
+                and len(params["min_level"]) == 1
+                and 1 <= int(params["min_level"][0]) <= 5
+                and 0 < len(params["skill_code"][0]) <= 100
+            )
+        except (ValueError, KeyError):
+            allowed = False
+    if not allowed and parsed.path.startswith("/ai/runs/") and not parsed.query:
+        run_id = parsed.path.removeprefix("/ai/runs/")
+        allowed = run_id.isdigit() and int(run_id) > 0
     if not allowed:
         raise ValueError("Недопустимый адрес AI Office.")
     request = Request(f"{BASE_URL}{path}", method="GET")
@@ -132,6 +154,95 @@ def list_ai_office_agents() -> str:
     if not agents:
         return "В AI Office пока не найдено сотрудников."
     return json.dumps(agents, ensure_ascii=False, indent=2)
+
+
+def list_ai_office_assignments() -> str:
+    """Возвращает безопасную сводку последних назначений без инструкций и результатов."""
+    data = _get_json("/assignments")
+    if not isinstance(data, list):
+        raise RuntimeError("AI Office вернул некорректный список назначений.")
+
+    assignments = []
+    for item in data[:MAX_ASSIGNMENTS]:
+        if not isinstance(item, dict):
+            continue
+        assignments.append({
+            "id": item.get("id"),
+            "task_id": item.get("task_id"),
+            "agent_id": item.get("agent_id"),
+            "assigned_by_agent_id": item.get("assigned_by_agent_id"),
+            "status": item.get("status", "неизвестен"),
+            "created_at": item.get("created_at"),
+            "has_result": bool(item.get("result")),
+        })
+
+    if not assignments:
+        return "В AI Office пока нет назначений."
+    return json.dumps(assignments, ensure_ascii=False, indent=2)
+
+
+def list_ai_office_capabilities() -> str:
+    """Возвращает компетенции сотрудников: код, название и уровень."""
+    data = _get_json("/capabilities")
+    if not isinstance(data, list):
+        raise RuntimeError("AI Office вернул некорректный список компетенций.")
+
+    capabilities = []
+    for item in data[:MAX_CAPABILITIES]:
+        if not isinstance(item, dict):
+            continue
+        capabilities.append({
+            "id": item.get("id"),
+            "agent_id": item.get("agent_id"),
+            "skill_code": item.get("skill_code"),
+            "skill_name": item.get("skill_name"),
+            "description": item.get("description"),
+            "level": item.get("level"),
+        })
+
+    if not capabilities:
+        return "В AI Office пока не указаны компетенции сотрудников."
+    return json.dumps(capabilities, ensure_ascii=False, indent=2)
+
+
+def get_ai_office_dispatcher_candidates(skill_code: str, min_level: int = 1) -> str:
+    """Проверяет доступных исполнителей по компетенции, не создавая назначений."""
+    if not isinstance(skill_code, str):
+        raise ValueError("Код компетенции должен быть строкой.")
+    skill_code = skill_code.strip()
+    if not skill_code or len(skill_code) > 100 or not all(
+        char.isalnum() or char in "_-" for char in skill_code
+    ):
+        raise ValueError("Укажи корректный код компетенции.")
+    if isinstance(min_level, bool) or not isinstance(min_level, int) or not 1 <= min_level <= 5:
+        raise ValueError("Минимальный уровень компетенции должен быть от 1 до 5.")
+
+    query = urlencode({"skill_code": skill_code, "min_level": min_level})
+    result = _get_json(f"/dispatcher/candidates?{query}")
+    if not isinstance(result, dict) or not isinstance(result.get("candidates"), list):
+        raise RuntimeError("AI Office вернул некорректный список кандидатов.")
+
+    candidates = []
+    for item in result["candidates"][:MAX_AGENTS]:
+        if not isinstance(item, dict):
+            continue
+        candidates.append({
+            "agent_id": item.get("agent_id"),
+            "name": item.get("name"),
+            "role": item.get("role"),
+            "status": item.get("status"),
+            "skill_code": item.get("skill_code"),
+            "skill_name": item.get("skill_name"),
+            "level": item.get("level"),
+            "active_assignments": item.get("active_assignments"),
+        })
+
+    return json.dumps({
+        "skill_code": result.get("skill_code", skill_code),
+        "min_level": result.get("min_level", min_level),
+        "total": result.get("total", len(candidates)),
+        "candidates": candidates,
+    }, ensure_ascii=False, indent=2)
 
 
 def create_ai_office_task(request: str) -> str:
