@@ -64,7 +64,7 @@ def test_git_commands_are_fixed_and_read_only(workspace, monkeypatch):
         return Result()
     monkeypatch.setattr("app.actions.project_workspace.subprocess.run", fake_run)
     assert workspace.git_status("jarvis") == "## main"
-    assert calls[0][0][2:] == ["status", "--short", "--branch"]
+    assert calls[0][0][3:] == ["status", "--short", "--branch"]
     assert calls[0][1]["shell"] is False
 
 
