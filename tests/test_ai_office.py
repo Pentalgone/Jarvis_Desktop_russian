@@ -270,3 +270,109 @@ def test_list_tasks_returns_only_recent_safe_summary_fields(monkeypatch):
         "parent_task_id": None,
         "created_at": "2026-12-08T10:00:00",
     }]
+
+
+
+def test_list_assignments_returns_only_safe_summary_fields(monkeypatch):
+    def fake_urlopen(request, timeout):
+        assert request.full_url == "http://127.0.0.1:8000/assignments"
+        assert request.method == "GET"
+        return FakeResponse([{
+            "id": 31,
+            "task_id": 37,
+            "agent_id": 3,
+            "assigned_by_agent_id": 1,
+            "status": "revision_requested",
+            "created_at": "2026-12-08T10:00:00",
+            "result": "private report",
+            "instructions": "private instructions",
+        }])
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    result = json.loads(ai_office.list_ai_office_assignments())
+    assert result == [{
+        "id": 31,
+        "task_id": 37,
+        "agent_id": 3,
+        "assigned_by_agent_id": 1,
+        "status": "revision_requested",
+        "created_at": "2026-12-08T10:00:00",
+        "has_result": True,
+    }]
+
+
+def test_list_capabilities_returns_skill_fields(monkeypatch):
+    def fake_urlopen(request, timeout):
+        assert request.full_url == "http://127.0.0.1:8000/capabilities"
+        return FakeResponse([{
+            "id": 5,
+            "agent_id": 3,
+            "skill_code": "data_analysis",
+            "skill_name": "Анализ данных",
+            "description": "Анализирует наборы данных",
+            "level": 5,
+            "unexpected": "not returned",
+        }])
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    result = json.loads(ai_office.list_ai_office_capabilities())
+    assert result == [{
+        "id": 5,
+        "agent_id": 3,
+        "skill_code": "data_analysis",
+        "skill_name": "Анализ данных",
+        "description": "Анализирует наборы данных",
+        "level": 5,
+    }]
+
+
+def test_dispatcher_candidates_uses_read_only_get(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.full_url, request.method, timeout))
+        return FakeResponse({
+            "skill_code": "data_analysis",
+            "min_level": 4,
+            "total": 1,
+            "candidates": [{
+                "agent_id": 3,
+                "name": "Analyst",
+                "role": "Analyst",
+                "status": "idle",
+                "skill_code": "data_analysis",
+                "skill_name": "Анализ данных",
+                "level": 5,
+                "active_assignments": 0,
+            }],
+        })
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    result = json.loads(ai_office.get_ai_office_dispatcher_candidates("data_analysis", 4))
+    assert result["total"] == 1
+    assert result["candidates"][0]["name"] == "Analyst"
+    assert calls == [(
+        "http://127.0.0.1:8000/dispatcher/candidates?skill_code=data_analysis&min_level=4",
+        "GET",
+        ai_office.READ_TIMEOUT_SECONDS,
+    )]
+
+
+def test_dispatcher_candidates_rejects_invalid_input_without_network(monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Network must not be called for invalid input")
+
+    monkeypatch.setattr(ai_office, "urlopen", fail_if_called)
+    for skill_code, min_level in [("", 1), ("bad skill", 1), ("data_analysis", 0),
+                                  ("data_analysis", 6), ("data_analysis", True)]:
+        with pytest.raises(ValueError):
+            ai_office.get_ai_office_dispatcher_candidates(skill_code, min_level)
+
+
+def test_read_allowlist_rejects_mutation_and_unknown_paths():
+    for path in ["/assignments/31", "/capabilities/1/level", "/dispatcher/candidates",
+                 "/dispatcher/candidates?skill_code=data_analysis&min_level=6",
+                 "/dispatcher/candidates?skill_code=data_analysis&min_level=1&extra=x",
+                 "http://example.com/agents"]:
+        with pytest.raises(ValueError):
+            ai_office._get_json(path)
