@@ -173,3 +173,32 @@ def get_ai_office_run_status(run_id: int) -> str:
     if not isinstance(result, dict) or result.get("id") != run_id:
         raise RuntimeError("AI Office вернул неожиданный ответ о запуске.")
     return json.dumps(result, ensure_ascii=False, indent=2)
+
+
+def get_ai_office_task(task_id: int) -> str:
+    """Читает состояние основной задачи и её итоговый отчёт без изменений."""
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id <= 0:
+        raise ValueError("Нужен положительный номер задачи.")
+    path = f"/tasks/{task_id}"
+    request = Request(f"{BASE_URL}{path}", method="GET")
+    try:
+        with urlopen(request, timeout=READ_TIMEOUT_SECONDS) as response:
+            if response.status != 200:
+                raise RuntimeError(f"AI Office вернул HTTP {response.status}.")
+            result = _decode_json(response)
+    except HTTPError as error:
+        raise RuntimeError(f"AI Office вернул HTTP {error.code} при чтении задачи.") from None
+    except (URLError, TimeoutError, OSError):
+        raise RuntimeError(
+            "Не удалось получить задачу из AI Office. Проверь, запущен ли сервер."
+        ) from None
+    if not isinstance(result, dict) or result.get("id") != task_id:
+        raise RuntimeError("AI Office вернул неожиданный ответ о задаче.")
+    return json.dumps({
+        "id": result.get("id"),
+        "title": result.get("title"),
+        "description": result.get("description"),
+        "status": result.get("status"),
+        "parent_task_id": result.get("parent_task_id"),
+        "final_report": result.get("final_report"),
+    }, ensure_ascii=False, indent=2)
