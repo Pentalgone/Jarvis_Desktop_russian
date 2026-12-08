@@ -287,7 +287,10 @@ def _create_project_workspace_tools() -> list[Tool]:
             "project_list_directory",
             "Показать файлы и папки только внутри разрешённых проектов jarvis и ai_office. "
             "Только чтение; каждый запрос требует отдельного подтверждения.",
-            {"project": text_field(enum=["jarvis", "ai_office"]), "path": text_field("Относительный путь или точка для корня")},
+            {
+                "project": text_field(enum=["jarvis", "ai_office"]),
+                "path": text_field("Относительный путь или точка для корня"),
+            },
             lambda project, path: guarded(workspace.list_directory, project=project, path=path),
             returns_untrusted=True,
             locked_confirmation=True,
@@ -297,7 +300,10 @@ def _create_project_workspace_tools() -> list[Tool]:
             "project_read_file",
             "Прочитать текстовый файл из разрешённого проекта. Нельзя читать .env, .git, .venv, ключи и бинарные файлы. "
             "Передача содержимого ИИ требует отдельного подтверждения.",
-            {"project": text_field(enum=["jarvis", "ai_office"]), "path": text_field("Относительный путь к файлу")},
+            {
+                "project": text_field(enum=["jarvis", "ai_office"]),
+                "path": text_field("Относительный путь к файлу"),
+            },
             lambda project, path: guarded(workspace.read_file, project=project, path=path),
             returns_untrusted=True,
             locked_confirmation=True,
@@ -306,8 +312,11 @@ def _create_project_workspace_tools() -> list[Tool]:
         Tool(
             "project_search_text",
             "Найти текст в поддерживаемых текстовых файлах внутри разрешённого проекта. Только чтение.",
-            {"project": text_field(enum=["jarvis", "ai_office"]), "query": text_field("Текст для поиска"),
-             "path": text_field("Относительная папка или файл для поиска")},
+            {
+                "project": text_field(enum=["jarvis", "ai_office"]),
+                "query": text_field("Текст для поиска"),
+                "path": text_field("Относительная папка или файл для поиска"),
+            },
             lambda project, query, path: guarded(
                 workspace.search_text, project=project, query=query, path=path
             ),
@@ -317,7 +326,8 @@ def _create_project_workspace_tools() -> list[Tool]:
         ),
         Tool(
             "project_git_status",
-            "Получить Git status выбранного проекта. Запускается только фиксированная команда git status --short --branch.",
+            "Получить Git status выбранного проекта. Запускается только фиксированная "
+            "команда git status --short --branch.",
             {"project": text_field(enum=["jarvis", "ai_office"])},
             lambda project: guarded(workspace.git_status, project=project),
             returns_untrusted=True,
@@ -326,7 +336,8 @@ def _create_project_workspace_tools() -> list[Tool]:
         ),
         Tool(
             "project_git_diff",
-            "Прочитать diff отслеживаемых изменений выбранного проекта. Не включает untracked файлы. Только чтение.",
+            "Прочитать diff отслеживаемых изменений выбранного проекта. "
+            "Не включает untracked файлы. Только чтение.",
             {"project": text_field(enum=["jarvis", "ai_office"])},
             lambda project: guarded(workspace.git_diff, project=project),
             returns_untrusted=True,
