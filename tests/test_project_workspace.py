@@ -32,6 +32,8 @@ def test_reads_text_and_redacts_secret(workspace):
     assert "hello" in result
     assert "secret-value" not in result
     assert "[СКРЫТО]" in result
+    credentials = workspace._redact("GIGACHAT_CREDENTIALS = 'oauth-secret'\nSECRET_KEY=private-value")
+    assert "oauth-secret" not in credentials and "private-value" not in credentials
 
 
 @pytest.mark.parametrize("path", ["../outside.txt", "/etc/passwd", ".env", ".git/config", ".venv/pyvenv.cfg"])
@@ -79,3 +81,9 @@ def test_registered_project_tools_always_require_confirmation():
         "project_git_diff",
     }
     assert all(tool.locked_confirmation and tool.confirmation for tool in tools)
+
+
+def test_search_rejects_non_text_file(workspace):
+    (workspace.roots["jarvis"] / "binary.bin").write_bytes(b"not text")
+    with pytest.raises(WorkspaceError):
+        workspace.search_text("jarvis", "text", "binary.bin")
