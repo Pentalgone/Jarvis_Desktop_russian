@@ -307,8 +307,13 @@ def get_ai_office_assignment(assignment_id: int) -> str:
     )
     if assignment is None:
         raise RuntimeError(f"Назначение №{assignment_id} не найдено в списке AI Office.")
-    result = dict(assignment)
-    # Ограничиваем только очень большие текстовые результаты, не теряя остальные поля.
+    diagnostic_fields = (
+        "id", "task_id", "agent_id", "assigned_by_agent_id", "status",
+        "result", "error", "created_at", "updated_at", "started_at",
+        "completed_at", "attempts", "revision",
+    )
+    result = {key: assignment[key] for key in diagnostic_fields if key in assignment}
+    # Не передаём в облачную модель исходные инструкции и контекст назначения.
     body = result.get("result")
     if isinstance(body, str) and len(body) > 16000:
         result["result"] = body[:16000]
