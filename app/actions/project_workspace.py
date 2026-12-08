@@ -24,7 +24,11 @@ DENIED_NAMES = {
     ".env", ".env.local", ".env.production", "id_rsa", "id_ed25519",
 }
 SECRET_PATTERNS = (
-    re.compile(r"(?i)(api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|password|passwd|secret)(\s*[=:]\s*)([^\s,;]+)"),
+    re.compile(
+        r"(?im)(^\s*(?:[A-Z0-9_]*(?:API[_-]?KEY|CLIENT[_-]?SECRET|ACCESS[_-]?TOKEN|"
+        r"REFRESH[_-]?TOKEN|CREDENTIALS?|PASSWORD|PASSWD|SECRET[_-]?KEY|PRIVATE[_-]?KEY|TOKEN))"
+        r"\s*[=:]\s*)([^\r\n]+)"
+    ),
     re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._~+/-]+=*"),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
 )
@@ -85,7 +89,7 @@ class ProjectWorkspace:
         candidate = root.joinpath(rel)
         try:
             resolved = candidate.resolve(strict=must_exist)
-        except (OSError, RuntimeError) as error:
+        except (OSError, RuntimeError, ValueError) as error:
             raise WorkspaceError("Путь не найден или недоступен.") from error
         try:
             resolved.relative_to(root)
@@ -104,8 +108,8 @@ class ProjectWorkspace:
     def _redact(text: str) -> str:
         result = text
         for pattern in SECRET_PATTERNS:
-            if pattern.groups >= 3:
-                result = pattern.sub(r"\1\2[СКРЫТО]", result)
+            if pattern.groups >= 2:
+                result = pattern.sub(r"\1[СКРЫТО]", result)
             elif pattern.groups == 1:
                 result = pattern.sub(r"\1[СКРЫТО]", result)
             else:
@@ -147,6 +151,8 @@ class ProjectWorkspace:
         root = self._root(project)
         start = root if path in ("", ".") else self._resolve(project, path)
         if start.is_file():
+            if start.suffix.lower() not in TEXT_SUFFIXES:
+                raise WorkspaceError("Поиск разрешён только в поддерживаемых текстовых файлах.")
             candidates = [start]
         elif start.is_dir():
             candidates = []
