@@ -13,6 +13,7 @@ READ_TIMEOUT_SECONDS = 3
 CREATE_TIMEOUT_SECONDS = 120
 ACTION_TIMEOUT_SECONDS = 10
 MAX_AGENTS = 50
+MAX_TASKS = 20
 MAX_TASK_REQUEST_LENGTH = 8000
 
 
@@ -25,7 +26,7 @@ def _decode_json(response):
 
 def _get_json(path: str):
     """Получает JSON только с фиксированного локального адреса и разрешённых GET-путей."""
-    allowed = path in {"/health", "/agents"} or (
+    allowed = path in {"/health", "/agents", "/tasks"} or (
         path.startswith("/ai/runs/") and path.removeprefix("/ai/runs/").isdigit()
         and int(path.removeprefix("/ai/runs/")) > 0
     )
@@ -173,6 +174,27 @@ def get_ai_office_run_status(run_id: int) -> str:
     if not isinstance(result, dict) or result.get("id") != run_id:
         raise RuntimeError("AI Office вернул неожиданный ответ о запуске.")
     return json.dumps(result, ensure_ascii=False, indent=2)
+
+
+def list_ai_office_tasks() -> str:
+    """Возвращает до 20 последних задач для поиска ID и проверки статуса."""
+    data = _get_json("/tasks")
+    if not isinstance(data, list):
+        raise RuntimeError("AI Office вернул некорректный список задач.")
+    tasks = []
+    for item in data[:MAX_TASKS]:
+        if not isinstance(item, dict):
+            continue
+        tasks.append({
+            "id": item.get("id"),
+            "title": item.get("title"),
+            "status": item.get("status"),
+            "parent_task_id": item.get("parent_task_id"),
+            "created_at": item.get("created_at"),
+        })
+    if not tasks:
+        return "В AI Office пока нет задач."
+    return json.dumps(tasks, ensure_ascii=False, indent=2)
 
 
 def get_ai_office_task(task_id: int) -> str:
