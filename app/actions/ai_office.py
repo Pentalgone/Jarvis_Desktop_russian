@@ -5,6 +5,7 @@
 """
 
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -49,6 +50,8 @@ def _get_json(path: str):
             )
         except (ValueError, KeyError):
             allowed = False
+    if not allowed and re.fullmatch(r"/tasks/[1-9][0-9]*/(messages|events)", parsed.path) and not parsed.query:
+        allowed = True
     if not allowed and parsed.path.startswith("/ai/runs/") and not parsed.query:
         run_id = parsed.path.removeprefix("/ai/runs/")
         allowed = run_id.isdigit() and int(run_id) > 0
@@ -285,6 +288,49 @@ def get_ai_office_run_status(run_id: int) -> str:
     if not isinstance(result, dict) or result.get("id") != run_id:
         raise RuntimeError("AI Office вернул неожиданный ответ о запуске.")
     return json.dumps(result, ensure_ascii=False, indent=2)
+
+
+
+def get_ai_office_assignment(assignment_id: int) -> str:
+    """Читает полную запись назначения, включая сформированный результат и ошибку."""
+    if isinstance(assignment_id, bool) or not isinstance(assignment_id, int) or assignment_id <= 0:
+        raise ValueError("Нужен положительный номер назначения.")
+    data = _get_json("/assignments")
+    if not isinstance(data, list):
+        raise RuntimeError("AI Office вернул некорректный список назначений.")
+    assignment = next(
+        (item for item in data if isinstance(item, dict) and item.get("id") == assignment_id),
+        None,
+    )
+    if assignment is None:
+        raise RuntimeError(f"Назначение №{assignment_id} не найдено в списке AI Office.")
+    result = dict(assignment)
+    # Ограничиваем только очень большие текстовые результаты, не теряя остальные поля.
+    body = result.get("result")
+    if isinstance(body, str) and len(body) > 16000:
+        result["result"] = body[:16000]
+        result["result_truncated"] = True
+    return json.dumps(result, ensure_ascii=False, indent=2)
+
+
+def get_ai_office_task_messages(task_id: int) -> str:
+    """Читает сообщения сотрудников и системы по задаче без изменения данных."""
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id <= 0:
+        raise ValueError("Нужен положительный номер задачи.")
+    data = _get_json(f"/tasks/{task_id}/messages")
+    if not isinstance(data, (list, dict)):
+        raise RuntimeError("AI Office вернул некорректный список сообщений.")
+    return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def get_ai_office_task_events(task_id: int) -> str:
+    """Читает историю событий задачи без изменения данных."""
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id <= 0:
+        raise ValueError("Нужен положительный номер задачи.")
+    data = _get_json(f"/tasks/{task_id}/events")
+    if not isinstance(data, (list, dict)):
+        raise RuntimeError("AI Office вернул некорректную историю событий.")
+    return json.dumps(data, ensure_ascii=False, indent=2)
 
 
 def list_ai_office_tasks() -> str:
