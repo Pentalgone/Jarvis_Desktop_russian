@@ -94,7 +94,7 @@ def test_create_task_posts_only_request_and_does_not_queue_run(monkeypatch):
 
     monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
 
-    result = json.loads(ai_office.create_ai_office_task("Проверить интеграцию"))
+    result = json.loads(ai_office.create_ai_office_task(request="Проверить интеграцию"))
     assert result["main_task"]["id"] == 101
     assert len(calls) == 1
     url, method, headers, timeout, payload = calls[0]
