@@ -118,3 +118,86 @@ def test_create_task_warns_when_post_response_is_lost(monkeypatch):
     monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
     with pytest.raises(RuntimeError, match="Не отправляй эту задачу повторно"):
         ai_office.create_ai_office_task("Проверить интеграцию")
+
+
+def test_start_task_posts_to_exact_run_endpoint(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.full_url, request.method, request.data, timeout))
+        return FakeResponse({
+            "id": 9,
+            "task_id": 101,
+            "status": "pending",
+            "error": None,
+            "result_summary": None,
+        })
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+
+    result = json.loads(ai_office.start_ai_office_task(101))
+    assert result["id"] == 9
+    assert calls == [(
+        "http://127.0.0.1:8000/ai/tasks/101/run",
+        "POST",
+        None,
+        ai_office.ACTION_TIMEOUT_SECONDS,
+    )]
+
+
+def test_start_task_rejects_invalid_ids_without_network(monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Network must not be called for invalid IDs")
+
+    monkeypatch.setattr(ai_office, "urlopen", fail_if_called)
+    for task_id in (0, -1, "101", True, None):
+        with pytest.raises(ValueError):
+            ai_office.start_ai_office_task(task_id)
+
+
+def test_start_task_rejects_response_for_different_task(monkeypatch):
+    def fake_urlopen(request, timeout):
+        return FakeResponse({"id": 9, "task_id": 202, "status": "pending"})
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    with pytest.raises(RuntimeError, match="другой задачи"):
+        ai_office.start_ai_office_task(101)
+
+
+def test_start_task_warns_when_queue_response_is_lost(monkeypatch):
+    def fake_urlopen(request, timeout):
+        raise URLError("connection reset")
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    with pytest.raises(RuntimeError, match="Не запускай повторно"):
+        ai_office.start_ai_office_task(101)
+
+
+def test_get_run_status_uses_read_only_get(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.full_url, request.method, timeout))
+        return FakeResponse({
+            "id": 9,
+            "task_id": 101,
+            "status": "running",
+            "error": None,
+            "result_summary": None,
+        })
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+
+    result = json.loads(ai_office.get_ai_office_run_status(9))
+    assert result["status"] == "running"
+    assert calls == [("http://127.0.0.1:8000/ai/runs/9", "GET", ai_office.READ_TIMEOUT_SECONDS)]
+
+
+def test_get_run_status_rejects_invalid_ids_without_network(monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Network must not be called for invalid IDs")
+
+    monkeypatch.setattr(ai_office, "urlopen", fail_if_called)
+    for run_id in (0, -1, "9", True, None):
+        with pytest.raises(ValueError):
+            ai_office.get_ai_office_run_status(run_id)
