@@ -59,8 +59,13 @@ def test_list_agents_returns_only_public_summary_fields(monkeypatch):
 
 
 def test_only_allowlisted_paths(monkeypatch):
+    # The collection endpoint is intentionally allowlisted for recent-task lookup.
     with pytest.raises(ValueError):
-        ai_office._get_json("/tasks")
+        ai_office._get_json("/tasks/101")
+    with pytest.raises(ValueError):
+        ai_office._get_json("/ai/runs/0")
+    with pytest.raises(ValueError):
+        ai_office._get_json("/unknown")
     with pytest.raises(ValueError):
         ai_office._post_json("/tasks", {"title": "not allowed"})
 
