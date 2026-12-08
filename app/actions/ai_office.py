@@ -50,9 +50,12 @@ def _get_json(path: str):
             )
         except (ValueError, KeyError):
             allowed = False
-    if not allowed and re.fullmatch(r"/tasks/[1-9][0-9]*/(messages|events)", parsed.path) and not parsed.query:
+    if (not allowed and not parsed.scheme and not parsed.netloc and not parsed.fragment
+            and re.fullmatch(r"/tasks/[1-9][0-9]*/(messages|events)", parsed.path)
+            and not parsed.query):
         allowed = True
-    if not allowed and parsed.path.startswith("/ai/runs/") and not parsed.query:
+    if (not allowed and not parsed.scheme and not parsed.netloc and not parsed.fragment
+            and parsed.path.startswith("/ai/runs/") and not parsed.query):
         run_id = parsed.path.removeprefix("/ai/runs/")
         allowed = run_id.isdigit() and int(run_id) > 0
     if not allowed:
