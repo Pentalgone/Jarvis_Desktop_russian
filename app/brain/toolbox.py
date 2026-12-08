@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from app.actions.calculator import calculate
+from app.actions.ai_office import check_ai_office, list_ai_office_agents
 from app.actions.spreadsheets import CHARTS
 from app.brain.agent import Tool, ToolFailure
 from app.brain.extra_tools import create_extra_tools
@@ -253,6 +254,10 @@ def create_tools(
     """Связывает описания действий с функциями компьютера и памяти."""
 
     return [
+        Tool("check_ai_office", "Проверить подключение к локальному AI Office. Только чтение, ничего не меняет",
+             {}, check_ai_office, returns_untrusted=True),
+        Tool("list_ai_office_agents", "Получить список сотрудников AI Office: имя, роль и статус. Только чтение",
+             {}, list_ai_office_agents, returns_untrusted=True),
         *_create_program_tools(computer),
         *_create_document_tools(computer, memory, get_time, get_brain),
         *_create_clipboard_tools(computer),
