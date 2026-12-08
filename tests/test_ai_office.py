@@ -240,3 +240,28 @@ def test_get_task_rejects_invalid_id_without_network(monkeypatch):
     for task_id in (0, -1, "101", True, None):
         with pytest.raises(ValueError):
             ai_office.get_ai_office_task(task_id)
+
+
+def test_list_tasks_returns_only_recent_safe_summary_fields(monkeypatch):
+    def fake_urlopen(request, timeout):
+        assert request.full_url == "http://127.0.0.1:8000/tasks"
+        assert request.method == "GET"
+        return FakeResponse([{
+            "id": 101,
+            "title": "Проверка системы",
+            "status": "pending",
+            "parent_task_id": None,
+            "created_at": "2026-12-08T10:00:00",
+            "description": "not included in summary",
+            "final_report": "not included in summary",
+        }])
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    result = json.loads(ai_office.list_ai_office_tasks())
+    assert result == [{
+        "id": 101,
+        "title": "Проверка системы",
+        "status": "pending",
+        "parent_task_id": None,
+        "created_at": "2026-12-08T10:00:00",
+    }]
