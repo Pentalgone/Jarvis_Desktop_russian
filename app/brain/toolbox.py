@@ -10,6 +10,18 @@ from pathlib import Path
 from typing import Any, Callable
 
 from app.actions.calculator import calculate
+from app.actions.ai_office import (
+    check_ai_office,
+    create_ai_office_task,
+    get_ai_office_run_status,
+    get_ai_office_task,
+    list_ai_office_agents,
+    list_ai_office_assignments,
+    list_ai_office_capabilities,
+    get_ai_office_dispatcher_candidates,
+    list_ai_office_tasks,
+    start_ai_office_task,
+)
 from app.actions.spreadsheets import CHARTS
 from app.brain.agent import Tool, ToolFailure
 from app.brain.extra_tools import create_extra_tools
@@ -253,6 +265,77 @@ def create_tools(
     """Связывает описания действий с функциями компьютера и памяти."""
 
     return [
+        Tool("check_ai_office", "Проверить подключение к локальному AI Office. Только чтение, ничего не меняет",
+             {}, check_ai_office, returns_untrusted=True),
+        Tool("list_ai_office_agents", "Получить список сотрудников AI Office: имя, роль и статус. Только чтение",
+             {}, list_ai_office_agents, returns_untrusted=True),
+        Tool(
+            "list_ai_office_assignments",
+            "Получить последние назначения AI Office: ID задачи, сотрудник, статус и наличие отчёта. Только чтение; не меняет назначения.",
+            {}, list_ai_office_assignments, returns_untrusted=True,
+        ),
+        Tool(
+            "list_ai_office_capabilities",
+            "Получить компетенции всех сотрудников AI Office: коды навыков и уровни. Только чтение.",
+            {}, list_ai_office_capabilities, returns_untrusted=True,
+        ),
+        Tool(
+            "get_ai_office_dispatcher_candidates",
+            "Проверить, кого диспетчер AI Office считает доступным по конкретной компетенции и минимальному уровню. Только чтение; не создаёт назначение.",
+            {
+                "skill_code": text_field("точный код компетенции, например data_analysis"),
+                "min_level": {"type": "integer", "description": "Минимальный уровень от 1 до 5"},
+            },
+            get_ai_office_dispatcher_candidates,
+            returns_untrusted=True,
+        ),
+        Tool(
+            "create_ai_office_task",
+            "Передать поручение Director AI Office. Создаёт план, основную задачу, подзадачи и назначения, но НЕ запускает выполнение. Всегда запроси подтверждение пользователя перед отправкой.",
+            {"request": text_field("полное поручение для директора AI Office")},
+            create_ai_office_task,
+            changes=True,
+            always_asks=True,
+            confirmation=lambda data: (
+                "передать директору AI Office это поручение и создать задачи с назначениями: «"
+                + _shorten(data["request"]) + "»? Исполнение пока не начнётся."
+            ),
+            returns_untrusted=True,
+        ),
+        Tool(
+            "start_ai_office_task",
+            "Запустить рабочий цикл уже созданной основной задачи AI Office. Это запускает сотрудников, поэтому сначала получи явное подтверждение пользователя и используй точный task_id из ответа о создании задачи.",
+            {"task_id": {"type": "integer", "description": "ID основной задачи AI Office"}},
+            start_ai_office_task,
+            changes=True,
+            always_asks=True,
+            confirmation=lambda data: (
+                f"поставить в очередь выполнение основной задачи AI Office №{data['task_id']}? "
+                "Сотрудники начнут выполнять назначенные подзадачи."
+            ),
+            returns_untrusted=True,
+        ),
+        Tool(
+            "get_ai_office_run_status",
+            "Получить текущее состояние уже созданного запуска AI Office по run_id. Только чтение, ничего не запускает.",
+            {"run_id": {"type": "integer", "description": "ID запуска, возвращённый AI Office после постановки задачи в очередь"}},
+            get_ai_office_run_status,
+            returns_untrusted=True,
+        ),
+        Tool(
+            "get_ai_office_task",
+            "Получить состояние основной задачи AI Office и её итоговый отчёт по task_id. Только чтение, ничего не запускает и не изменяет.",
+            {"task_id": {"type": "integer", "description": "ID основной задачи AI Office"}},
+            get_ai_office_task,
+            returns_untrusted=True,
+        ),
+        Tool(
+            "list_ai_office_tasks",
+            "Показать до 20 последних задач AI Office с ID, названием и статусом. Используй, чтобы найти уже созданную задачу и не создавать дубликат. Только чтение.",
+            {},
+            list_ai_office_tasks,
+            returns_untrusted=True,
+        ),
         *_create_program_tools(computer),
         *_create_document_tools(computer, memory, get_time, get_brain),
         *_create_clipboard_tools(computer),
