@@ -134,7 +134,9 @@ class ProjectWorkspace:
             entries.append(f"{kind}: {item.name}")
             if len(entries) >= 200:
                 break
-        return "\n".join(entries) if entries else "Папка пуста или содержит только скрытые служебные элементы."
+        if entries:
+            return "\n".join(entries)
+        return "Папка пуста или содержит только скрытые служебные элементы."
 
     def read_file(self, project: str, path: str) -> str:
         """Читает ограниченный текстовый файл и маскирует похожие на секреты значения."""
