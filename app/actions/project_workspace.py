@@ -24,9 +24,9 @@ DENIED_NAMES = {
     ".env", ".env.local", ".env.production", "id_rsa", "id_ed25519",
 }
 SECRET_PATTERNS = (
-    re.compile(r"(?i)(api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|password|passwd|secret)(\\s*[=:]\\s*)([^\\s,;]+)"),
-    re.compile(r"(?i)(authorization\\s*:\\s*bearer\\s+)[A-Za-z0-9._~+/-]+=*"),
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"(?i)(api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|password|passwd|secret)(\s*[=:]\s*)([^\s,;]+)"),
+    re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._~+/-]+=*"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
 )
 
 
@@ -41,8 +41,8 @@ class ProjectWorkspace:
         self.roots = {
             key: Path(value)
             for key, value in (roots or {
-                "jarvis": r"C:\\Jarvis_Desktop_russian",
-                "ai_office": r"C:\\AI-Office",
+                "jarvis": r"C:\Jarvis_Desktop_russian",
+                "ai_office": r"C:\AI-Office",
             }).items()
         }
         if set(self.roots) != {"jarvis", "ai_office"}:
@@ -105,12 +105,12 @@ class ProjectWorkspace:
         result = text
         for pattern in SECRET_PATTERNS:
             if pattern.groups >= 3:
-                result = pattern.sub(r"\\1\\2[СКРЫТО]", result)
+                result = pattern.sub(r"\1\2[СКРЫТО]", result)
             elif pattern.groups == 1:
-                result = pattern.sub(r"\\1[СКРЫТО]", result)
+                result = pattern.sub(r"\1[СКРЫТО]", result)
             else:
                 result = pattern.sub("[БЛОК ЗАКРЫТОГО КЛЮЧА СКРЫТ]", result)
-        return result[:MAX_OUTPUT_CHARS] + ("\\n[вывод сокращён]" if len(result) > MAX_OUTPUT_CHARS else "")
+        return result[:MAX_OUTPUT_CHARS] + ("\n[вывод сокращён]" if len(result) > MAX_OUTPUT_CHARS else "")
 
     def list_directory(self, project: str, path: str = ".") -> str:
         root = self._root(project)
@@ -127,7 +127,7 @@ class ProjectWorkspace:
             entries.append(f"{kind}: {item.name}")
             if len(entries) >= 200:
                 break
-        return "\\n".join(entries) if entries else "Папка пуста или содержит только скрытые служебные элементы."
+        return "\n".join(entries) if entries else "Папка пуста или содержит только скрытые служебные элементы."
 
     def read_file(self, project: str, path: str) -> str:
         target = self._resolve(project, path)
@@ -174,8 +174,8 @@ class ProjectWorkspace:
                     rel = file.relative_to(root).as_posix()
                     matches.append(f"{rel}:{number}: {self._redact(line).strip()}")
                     if len(matches) >= MAX_MATCHES:
-                        return "\\n".join(matches) + "\\n[достигнут лимит совпадений]"
-        return "\\n".join(matches) if matches else "Совпадений не найдено."
+                        return "\n".join(matches) + "\n[достигнут лимит совпадений]"
+        return "\n".join(matches) if matches else "Совпадений не найдено."
 
     def _git(self, project: str, args: list[str]) -> str:
         root = self._root(project)
