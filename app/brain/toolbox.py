@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 from app.actions.calculator import calculate
-from app.actions.ai_office import (\n    check_ai_office,\n    create_ai_office_task,\n    list_ai_office_agents,\n)
+from app.actions.ai_office import (
+    check_ai_office,
+    create_ai_office_task,
+    list_ai_office_agents,
+)
 from app.actions.spreadsheets import CHARTS
 from app.brain.agent import Tool, ToolFailure
 from app.brain.extra_tools import create_extra_tools
@@ -258,6 +262,19 @@ def create_tools(
              {}, check_ai_office, returns_untrusted=True),
         Tool("list_ai_office_agents", "Получить список сотрудников AI Office: имя, роль и статус. Только чтение",
              {}, list_ai_office_agents, returns_untrusted=True),
+        Tool(
+            "create_ai_office_task",
+            "Передать поручение Director AI Office. Создаёт план, основную задачу, подзадачи и назначения, но НЕ запускает выполнение. Всегда запроси подтверждение пользователя перед отправкой.",
+            {"request": text_field("полное поручение для директора AI Office")},
+            create_ai_office_task,
+            changes=True,
+            always_asks=True,
+            confirmation=lambda data: (
+                "передать директору AI Office это поручение и создать задачи с назначениями: «"
+                + _shorten(data["request"]) + "»? Исполнение пока не начнётся."
+            ),
+            returns_untrusted=True,
+        ),
         *_create_program_tools(computer),
         *_create_document_tools(computer, memory, get_time, get_brain),
         *_create_clipboard_tools(computer),
