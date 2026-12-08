@@ -13,7 +13,9 @@ from app.actions.calculator import calculate
 from app.actions.ai_office import (
     check_ai_office,
     create_ai_office_task,
+    get_ai_office_run_status,
     list_ai_office_agents,
+    start_ai_office_task,
 )
 from app.actions.spreadsheets import CHARTS
 from app.brain.agent import Tool, ToolFailure
@@ -273,6 +275,26 @@ def create_tools(
                 "передать директору AI Office это поручение и создать задачи с назначениями: «"
                 + _shorten(data["request"]) + "»? Исполнение пока не начнётся."
             ),
+            returns_untrusted=True,
+        ),
+        Tool(
+            "start_ai_office_task",
+            "Запустить рабочий цикл уже созданной основной задачи AI Office. Это запускает сотрудников, поэтому сначала получи явное подтверждение пользователя и используй точный task_id из ответа о создании задачи.",
+            {"task_id": {"type": "integer", "description": "ID основной задачи AI Office"}},
+            start_ai_office_task,
+            changes=True,
+            always_asks=True,
+            confirmation=lambda data: (
+                f"поставить в очередь выполнение основной задачи AI Office №{data['task_id']}? "
+                "Сотрудники начнут выполнять назначенные подзадачи."
+            ),
+            returns_untrusted=True,
+        ),
+        Tool(
+            "get_ai_office_run_status",
+            "Получить текущее состояние уже созданного запуска AI Office по run_id. Только чтение, ничего не запускает.",
+            {"run_id": {"type": "integer", "description": "ID запуска, возвращённый AI Office после постановки задачи в очередь"}},
+            get_ai_office_run_status,
             returns_untrusted=True,
         ),
         *_create_program_tools(computer),
