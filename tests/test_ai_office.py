@@ -61,6 +61,8 @@ def test_list_agents_returns_only_public_summary_fields(monkeypatch):
 def test_only_allowlisted_paths(monkeypatch):
     with pytest.raises(ValueError):
         ai_office._get_json("/tasks")
+    with pytest.raises(ValueError):
+        ai_office._post_json("/tasks", {"title": "not allowed"})
 
 
 def test_connection_error_is_safe_and_actionable(monkeypatch):
@@ -71,3 +73,48 @@ def test_connection_error_is_safe_and_actionable(monkeypatch):
 
     with pytest.raises(RuntimeError, match="Проверь, запущен ли сервер"):
         ai_office.check_ai_office()
+
+
+def test_create_task_posts_only_request_and_does_not_queue_run(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.full_url, request.method, request.headers, timeout,
+                      json.loads(request.data.decode("utf-8"))))
+        return FakeResponse({
+            "message": "AI-Директор создал задачи и распределил работу",
+            "main_task": {"id": 101, "title": "Проверка", "status": "pending"},
+            "subtasks": [],
+        })
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+
+    result = json.loads(ai_office.create_ai_office_task("Проверить интеграцию"))
+    assert result["main_task"]["id"] == 101
+    assert len(calls) == 1
+    url, method, headers, timeout, payload = calls[0]
+    assert url == "http://127.0.0.1:8000/ai/tasks/execute"
+    assert method == "POST"
+    assert headers["Content-type"] == "application/json"
+    assert timeout == ai_office.CREATE_TIMEOUT_SECONDS
+    assert payload == {"request": "Проверить интеграцию"}
+
+
+def test_create_task_rejects_empty_and_too_long_requests(monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Network must not be called for invalid input")
+
+    monkeypatch.setattr(ai_office, "urlopen", fail_if_called)
+    with pytest.raises(ValueError, match="Опиши задачу"):
+        ai_office.create_ai_office_task("   ")
+    with pytest.raises(ValueError, match="Слишком длинная"):
+        ai_office.create_ai_office_task("x" * (ai_office.MAX_TASK_REQUEST_LENGTH + 1))
+
+
+def test_create_task_warns_when_post_response_is_lost(monkeypatch):
+    def fake_urlopen(request, timeout):
+        raise URLError("connection reset")
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    with pytest.raises(RuntimeError, match="Не отправляй эту задачу повторно"):
+        ai_office.create_ai_office_task("Проверить интеграцию")
