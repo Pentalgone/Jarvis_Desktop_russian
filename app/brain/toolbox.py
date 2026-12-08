@@ -14,6 +14,7 @@ from app.actions.ai_office import (
     check_ai_office,
     create_ai_office_task,
     get_ai_office_run_status,
+    get_ai_office_task,
     list_ai_office_agents,
     start_ai_office_task,
 )
@@ -295,6 +296,13 @@ def create_tools(
             "Получить текущее состояние уже созданного запуска AI Office по run_id. Только чтение, ничего не запускает.",
             {"run_id": {"type": "integer", "description": "ID запуска, возвращённый AI Office после постановки задачи в очередь"}},
             get_ai_office_run_status,
+            returns_untrusted=True,
+        ),
+        Tool(
+            "get_ai_office_task",
+            "Получить состояние основной задачи AI Office и её итоговый отчёт по task_id. Только чтение, ничего не запускает и не изменяет.",
+            {"task_id": {"type": "integer", "description": "ID основной задачи AI Office"}},
+            get_ai_office_task,
             returns_untrusted=True,
         ),
         *_create_program_tools(computer),
