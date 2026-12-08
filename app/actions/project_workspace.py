@@ -114,16 +114,19 @@ class ProjectWorkspace:
                 result = pattern.sub(r"\1[СКРЫТО]", result)
             else:
                 result = pattern.sub("[БЛОК ЗАКРЫТОГО КЛЮЧА СКРЫТ]", result)
-        return result[:MAX_OUTPUT_CHARS] + ("\n[вывод сокращён]" if len(result) > MAX_OUTPUT_CHARS else "")
+        suffix = "\n[вывод сокращён]" if len(result) > MAX_OUTPUT_CHARS else ""
+        return result[:MAX_OUTPUT_CHARS] + suffix
 
     def list_directory(self, project: str, path: str = ".") -> str:
+        """Перечисляет обычные элементы папки, скрывая служебные данные."""
         root = self._root(project)
         target = root if path in ("", ".") else self._resolve(project, path)
         if not target.is_dir():
             raise WorkspaceError("Указанный путь не является папкой.")
         entries = []
         for item in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
-            if item.name.lower() in DENIED_PARTS or item.name.lower() in DENIED_NAMES or item.name.lower().startswith(".env"):
+            name = item.name.lower()
+            if name in DENIED_PARTS or name in DENIED_NAMES or name.startswith(".env"):
                 continue
             if self._is_reparse_point(item):
                 continue
@@ -134,9 +137,10 @@ class ProjectWorkspace:
         return "\n".join(entries) if entries else "Папка пуста или содержит только скрытые служебные элементы."
 
     def read_file(self, project: str, path: str) -> str:
+        """Читает ограниченный текстовый файл и маскирует похожие на секреты значения."""
         target = self._resolve(project, path)
         if not target.is_file() or target.suffix.lower() not in TEXT_SUFFIXES:
-            raise WorkspaceError("Разрешено читать только обычные текстовые файлы поддерживаемых типов.")
+            raise WorkspaceError(\n                "Разрешено читать только обычные текстовые файлы поддерживаемых типов."\n            )
         if target.stat().st_size > MAX_FILE_BYTES:
             raise WorkspaceError("Файл слишком большой для безопасного просмотра.")
         try:
@@ -146,6 +150,7 @@ class ProjectWorkspace:
         return self._redact(content)
 
     def search_text(self, project: str, query: str, path: str = ".") -> str:
+        """Ищет фразу в ограниченном наборе текстовых файлов проекта."""
         if not isinstance(query, str) or len(query.strip()) < 2 or len(query) > 200:
             raise WorkspaceError("Поисковая фраза должна содержать от 2 до 200 символов.")
         root = self._root(project)
@@ -162,7 +167,8 @@ class ProjectWorkspace:
                 if any(part.lower() in DENIED_PARTS or part.lower() in DENIED_NAMES
                        or part.lower().startswith(".env") for part in item.parts):
                     continue
-                if item.is_file() and item.suffix.lower() in TEXT_SUFFIXES and not self._is_reparse_point(item):
+                is_text = item.is_file() and item.suffix.lower() in TEXT_SUFFIXES
+                if is_text and not self._is_reparse_point(item):
                     candidates.append(item)
         else:
             raise WorkspaceError("Путь поиска недоступен.")
@@ -198,7 +204,9 @@ class ProjectWorkspace:
         return self._redact(result.stdout or "(нет изменений)")
 
     def git_status(self, project: str) -> str:
+        """Возвращает краткое состояние Git без изменения репозитория."""
         return self._git(project, ["status", "--short", "--branch"])
 
     def git_diff(self, project: str) -> str:
+        """Возвращает diff отслеживаемых файлов без выполнения команд записи."""
         return self._git(project, ["diff", "--no-ext-diff", "--unified=2", "--", "."])
