@@ -82,6 +82,19 @@ def test_locked_confirmation_cannot_be_bypassed_by_allow_mode():
     assert completed.text == "Готово."
 
 
+def test_locked_confirmation_fails_closed_for_empty_prompt():
+    protected = Tool(
+        "read_project", "Прочитать файл", {},
+        lambda: "данные",
+        confirmation=lambda data: "",
+        locked_confirmation=True,
+    )
+    agent = Agent([protected], get_mode=lambda: "allow")
+    brain = FakeBrain(call_message(tool_call("read_project", {})), "Готово.")
+    result = start(agent, brain)
+    assert result.question == "Это действие требует отдельного подтверждения. Продолжить?"
+
+
 def test_locked_confirmation_requires_confirmation_callback():
     with pytest.raises(ValueError, match="требуется функция подтверждения"):
         Tool("unsafe", "опасно", {}, lambda: None, locked_confirmation=True)
