@@ -13,7 +13,7 @@ def workspace(tmp_path):
     jarvis.mkdir()
     office.mkdir()
     (jarvis / "app").mkdir()
-    (jarvis / "app" / "agent.py").write_text("API_KEY = 'secret-value'\\nprint('hello')", encoding="utf-8")
+    (jarvis / "app" / "agent.py").write_text("API_KEY = 'secret-value'\nprint('hello')", encoding="utf-8")
     (jarvis / "README.md").write_text("read only bridge", encoding="utf-8")
     (jarvis / ".env").write_text("API_KEY=never-read", encoding="utf-8")
     (jarvis / ".git").mkdir()
