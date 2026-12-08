@@ -64,6 +64,29 @@ def start(agent, brain):
     return agent.start(brain, "система", [], "сделай")
 
 
+def test_locked_confirmation_cannot_be_bypassed_by_allow_mode():
+    log = []
+    protected = Tool(
+        "read_project", "Прочитать файл проекта", {"path": {"type": "string"}},
+        lambda path: log.append(path) or "содержимое",
+        confirmation=lambda data: f"передать ИИ содержимое {data['path']}?",
+        locked_confirmation=True,
+    )
+    agent = Agent([protected], get_mode=lambda: "allow")
+    brain = FakeBrain(call_message(tool_call("read_project", {"path": "app/main.py"})), "Готово.")
+    result = start(agent, brain)
+    assert result.question == "передать ИИ содержимое app/main.py?"
+    assert log == []
+    completed = agent.resume(result.session, approved=True)
+    assert log == ["app/main.py"]
+    assert completed.text == "Готово."
+
+
+def test_locked_confirmation_requires_confirmation_callback():
+    with pytest.raises(ValueError, match="требуется функция подтверждения"):
+        Tool("unsafe", "опасно", {}, lambda: None, locked_confirmation=True)
+
+
 def test_plain_answer_needs_no_tools(agent, log):
     assert start(agent, FakeBrain("Небо голубое из-за рассеяния света.")).text.startswith("Небо")
     assert log == []
