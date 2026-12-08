@@ -31,7 +31,7 @@ MAX_SHOWN_ARGUMENTS = 300
 # О чём спрашивать: ни о чём, только о самом опасном, о важном или о каждом действии.
 PERMISSION_MODES = ("allow", "most", "important", "ask")
 # Знаки, которыми в тексте заканчивается адрес.
-ADDRESS_END = r"(?=$|[\s\"'<>()«»\\]|[.,;:!?](?:$|[\s\"'<>()«»\\]))"
+ADDRESS_END = r"(?=$|[\s"'<>()«»\\]|[.,;:!?](?:$|[\s"'<>()«»\\]))"
 
 # Группы подключаются, только когда нужны. Слова помогают подключить их сразу.
 TOOL_GROUPS = {
@@ -100,7 +100,7 @@ class Tool:
 
     def __post_init__(self) -> None:
         if self.locked_confirmation and self.confirmation is None:
-            raise ValueError(f\"Для {self.name} требуется функция подтверждения\")
+            raise ValueError(f"Для {self.name} требуется функция подтверждения")
 
     def schema(self) -> dict[str, Any]:
         """Описание действия в формате, который понимает ИИ."""
