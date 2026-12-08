@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from app.actions.calculator import calculate
-from app.actions.ai_office import check_ai_office, list_ai_office_agents
+from app.actions.ai_office import (\n    check_ai_office,\n    create_ai_office_task,\n    list_ai_office_agents,\n)
 from app.actions.spreadsheets import CHARTS
 from app.brain.agent import Tool, ToolFailure
 from app.brain.extra_tools import create_extra_tools
