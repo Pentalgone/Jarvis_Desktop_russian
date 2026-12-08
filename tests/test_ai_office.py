@@ -376,3 +376,98 @@ def test_read_allowlist_rejects_mutation_and_unknown_paths():
                  "http://example.com/agents"]:
         with pytest.raises(ValueError):
             ai_office._get_json(path)
+
+
+
+def test_read_allowlist_accepts_only_task_messages_and_events(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.full_url, request.method, timeout))
+        return FakeResponse([])
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    assert ai_office._get_json("/tasks/101/messages") == []
+    assert ai_office._get_json("/tasks/101/events") == []
+    assert len(calls) == 2
+    for path in ["/tasks/0/messages", "/tasks/101/messages?x=1",
+                 "/tasks/101/unknown", "/tasks/101/events/1"]:
+        with pytest.raises(ValueError):
+            ai_office._get_json(path)
+
+
+def test_get_assignment_returns_result_and_error_without_mutation(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.full_url, request.method))
+        return FakeResponse([
+            {"id": 1, "task_id": 2, "agent_id": 3, "status": "failed",
+             "result": "Сформированный отчёт", "error": "Ошибка обработки"},
+            {"id": 2, "task_id": 3, "agent_id": 4, "status": "completed", "result": "ok"},
+        ])
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    result = json.loads(ai_office.get_ai_office_assignment(1))
+    assert result["result"] == "Сформированный отчёт"
+    assert result["error"] == "Ошибка обработки"
+    assert result["status"] == "failed"
+    assert calls == [("http://127.0.0.1:8000/assignments", "GET")]
+
+
+def test_get_assignment_rejects_invalid_or_missing_ids(monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Invalid ID must not call network")
+
+    monkeypatch.setattr(ai_office, "urlopen", fail_if_called)
+    for assignment_id in (0, -1, "1", True, None):
+        with pytest.raises(ValueError):
+            ai_office.get_ai_office_assignment(assignment_id)
+
+    monkeypatch.setattr(ai_office, "urlopen", lambda request, timeout: FakeResponse([]))
+    with pytest.raises(RuntimeError, match="не найдено"):
+        ai_office.get_ai_office_assignment(1)
+
+
+def test_get_assignment_truncates_oversized_text_result(monkeypatch):
+    monkeypatch.setattr(
+        ai_office, "urlopen",
+        lambda request, timeout: FakeResponse([{"id": 1, "result": "x" * 17000}]),
+    )
+    result = json.loads(ai_office.get_ai_office_assignment(1))
+    assert len(result["result"]) == 16000
+    assert result["result_truncated"] is True
+
+
+@pytest.mark.parametrize(
+    ("function", "path", "payload"),
+    [
+        (ai_office.get_ai_office_task_messages, "/tasks/22/messages", [{"content": "Привет"}]),
+        (ai_office.get_ai_office_task_events, "/tasks/22/events", [{"event_type": "failed"}]),
+    ],
+)
+def test_task_diagnostics_are_read_only(function, path, payload, monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.full_url, request.method, timeout))
+        return FakeResponse(payload)
+
+    monkeypatch.setattr(ai_office, "urlopen", fake_urlopen)
+    result = json.loads(function(22))
+    assert result == payload
+    assert calls == [(f"http://127.0.0.1:8000{path}", "GET", ai_office.READ_TIMEOUT_SECONDS)]
+
+
+@pytest.mark.parametrize(
+    "function",
+    [ai_office.get_ai_office_task_messages, ai_office.get_ai_office_task_events],
+)
+def test_task_diagnostics_reject_invalid_ids(function, monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Invalid ID must not call network")
+
+    monkeypatch.setattr(ai_office, "urlopen", fail_if_called)
+    for task_id in (0, -1, "22", True, None):
+        with pytest.raises(ValueError):
+            function(task_id)
