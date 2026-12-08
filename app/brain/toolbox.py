@@ -16,6 +16,9 @@ from app.actions.ai_office import (
     get_ai_office_run_status,
     get_ai_office_task,
     list_ai_office_agents,
+    list_ai_office_assignments,
+    list_ai_office_capabilities,
+    get_ai_office_dispatcher_candidates,
     list_ai_office_tasks,
     start_ai_office_task,
 )
@@ -266,6 +269,26 @@ def create_tools(
              {}, check_ai_office, returns_untrusted=True),
         Tool("list_ai_office_agents", "Получить список сотрудников AI Office: имя, роль и статус. Только чтение",
              {}, list_ai_office_agents, returns_untrusted=True),
+        Tool(
+            "list_ai_office_assignments",
+            "Получить последние назначения AI Office: ID задачи, сотрудник, статус и наличие отчёта. Только чтение; не меняет назначения.",
+            {}, list_ai_office_assignments, returns_untrusted=True,
+        ),
+        Tool(
+            "list_ai_office_capabilities",
+            "Получить компетенции всех сотрудников AI Office: коды навыков и уровни. Только чтение.",
+            {}, list_ai_office_capabilities, returns_untrusted=True,
+        ),
+        Tool(
+            "get_ai_office_dispatcher_candidates",
+            "Проверить, кого диспетчер AI Office считает доступным по конкретной компетенции и минимальному уровню. Только чтение; не создаёт назначение.",
+            {
+                "skill_code": text_field("точный код компетенции, например data_analysis"),
+                "min_level": {"type": "integer", "description": "Минимальный уровень от 1 до 5"},
+            },
+            get_ai_office_dispatcher_candidates,
+            returns_untrusted=True,
+        ),
         Tool(
             "create_ai_office_task",
             "Передать поручение Director AI Office. Создаёт план, основную задачу, подзадачи и назначения, но НЕ запускает выполнение. Всегда запроси подтверждение пользователя перед отправкой.",
