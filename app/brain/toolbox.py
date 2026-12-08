@@ -16,6 +16,7 @@ from app.actions.ai_office import (
     get_ai_office_run_status,
     get_ai_office_task,
     list_ai_office_agents,
+    list_ai_office_tasks,
     start_ai_office_task,
 )
 from app.actions.spreadsheets import CHARTS
@@ -303,6 +304,13 @@ def create_tools(
             "Получить состояние основной задачи AI Office и её итоговый отчёт по task_id. Только чтение, ничего не запускает и не изменяет.",
             {"task_id": {"type": "integer", "description": "ID основной задачи AI Office"}},
             get_ai_office_task,
+            returns_untrusted=True,
+        ),
+        Tool(
+            "list_ai_office_tasks",
+            "Показать до 20 последних задач AI Office с ID, названием и статусом. Используй, чтобы найти уже созданную задачу и не создавать дубликат. Только чтение.",
+            {},
+            list_ai_office_tasks,
             returns_untrusted=True,
         ),
         *_create_program_tools(computer),
