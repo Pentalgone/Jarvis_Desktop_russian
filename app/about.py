@@ -1,6 +1,6 @@
-"""Сведения об авторе программы. Их показывают окно, ответ «кто ты» и свойства exe."""
+"""Сведения о персональной версии JARVIS. Их показывают окно и ответы помощника."""
 
-AUTHOR = "truealex2011"
-AUTHOR_URL = "https://github.com/truealex2011"
+AUTHOR = "Pentalgone"
+AUTHOR_URL = "https://github.com/Pentalgone"
 # Так ссылку удобно прочитать вслух и написать в ответе.
-AUTHOR_LINK = "github.com/truealex2011"
+AUTHOR_LINK = "github.com/Pentalgone"
