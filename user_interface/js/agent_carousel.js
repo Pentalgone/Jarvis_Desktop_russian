@@ -106,7 +106,8 @@ export class AgentCarousel {
     [...parts.dots.children].forEach((dot, index) => {
       dot.setAttribute("aria-current", String(index === this.index));
     });
-    if (this.scene) this.scene.target = this.index;
+    // Персонаж остаётся на месте: переключение меняет только голос.
+    if (this.scene) this.scene.target = 0;
   }
 
   async choose() {
@@ -147,7 +148,7 @@ export class AgentCarousel {
       if (!start) return;
       // Пока агентов тянут, зал едет вслед за пальцем или мышью.
       const shift = (start.x - event.clientX) / DRAG_PIXELS_PER_AGENT;
-      this.scene.target = clamp(start.index + shift, -0.35, this.voices.length - 0.65);
+      this.scene.target = 0;
     });
     const finish = (event) => {
       if (!start || !this.scene) return;
@@ -162,7 +163,7 @@ export class AgentCarousel {
       } else {
         this.show(Math.round(index + shift / DRAG_PIXELS_PER_AGENT));
       }
-      this.scene.target = this.index;
+      this.scene.target = 0;
     };
     stage.addEventListener("pointerup", finish);
     stage.addEventListener("pointercancel", finish);
