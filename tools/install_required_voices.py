@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VOICE_ROOT = ROOT / "voice_models"
-BASE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU"
+# Pin v1.0.0: the mutable main branch has since updated the Irina model,\n# so its file size no longer matches the historical SHA-256 below.\nBASE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU"
 
 VOICES = {
     "irina": {
