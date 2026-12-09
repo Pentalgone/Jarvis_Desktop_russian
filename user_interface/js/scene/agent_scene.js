@@ -61,24 +61,21 @@ export class AgentScene {
   }
 
   // Роботы появляются по одному, начиная с выбранного, поэтому окно открывается сразу.
-  async load(voiceIds, selected) {
+  async load(voiceIds, _selected) {
     const { scene, renderer, camera } = this.studio;
-    this.position = selected;
-    this.target = selected;
-    // Площадки в цветах окна, но каждая светится цветом своего робота.
+    this.position = 0;
+    this.target = 0;
+    // Один постоянный персонаж. Голоса не создают отдельные модели или площадки.
     const materials = createMaterials(this.theme);
-    this.slots = voiceIds.map((id) => {
-      const group = new THREE.Group();
-      const light = new THREE.Color(getAgent(id).palette.light);
-      const lamp = new THREE.MeshBasicMaterial({ color: light });
-      group.add(createPedestal(materials, lamp));
-      scene.add(group);
-      return { group, lamp, light, robot: null, arrivedAt: 0 };
-    });
-    const order = voiceIds.map((_, index) => index)
-      .sort((first, second) => Math.abs(first - selected) - Math.abs(second - selected));
-    for (const index of order) {
-      const robot = await createRobot(voiceIds[index], this.theme);
+    const voiceId = voiceIds[0] ?? "recordings";
+    const group = new THREE.Group();
+    const light = new THREE.Color(getAgent(voiceId).palette.light);
+    const lamp = new THREE.MeshBasicMaterial({ color: light });
+    group.add(createPedestal(materials, lamp));
+    scene.add(group);
+    this.slots = [{ group, lamp, light, robot: null, arrivedAt: 0 }];
+    for (const index of [0]) {
+      const robot = await createRobot(voiceId, this.theme);
       if (this.isDisposed) return;
       await renderer.compileAsync(robot.group, camera, scene);
       if (this.isDisposed) return;
