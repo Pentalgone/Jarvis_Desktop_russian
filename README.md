@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="#-первый-запуск">Первый запуск</a> &nbsp;•&nbsp;
-  <a href="#-семь-агентов">Агенты</a> &nbsp;•&nbsp;
+  <a href="#-голос-джарвиса">Голос</a> &nbsp;•&nbsp;
   <a href="#-что-умеет-джарвис">Все функции</a> &nbsp;•&nbsp;
   <a href="#-игры">Игры</a> &nbsp;•&nbsp;
   <a href="#-окно-и-оформление">Оформление</a> &nbsp;•&nbsp;
@@ -68,86 +68,25 @@ GigaChat уже встроен.
 
 <br>
 
-## 🤖 Семь агентов
+## 🎙️ Голос JARVIS
 
-У каждого голоса свой объёмный робот. Роботов можно листать стрелками, колёсиком мыши
-или просто перетаскивать, а голос — послушать до выбора. Выбранный агент отвечает вам в чате,
-смотрит на вас с главного экрана и садится напротив за шахматную доску.
+В приложении один постоянный визуальный помощник — JARVIS. Выбор голоса не переключает
+робота, его внешность или характер: меняется только озвучивание ответов. Голос можно
+прослушать перед выбором.
 
-<p align="center">
-  <img src="docs/readme/live/agents.webp" alt="Зал агентов: семь 3D-роботов на подиуме, выбор Авроры" width="100%">
-</p>
+| Вариант | Описание |
+|---|---|
+| Джарвис | Записанный голос; при доступности используется Fish Audio |
+| Глубокий голос | Более низкий тембр |
+| Радиоголос | Чёткое звучание с эффектом рации |
+| Мужской голос | Мужской голос без дополнительных эффектов |
+| Голос инженера | Мужской голос Ruslan (Piper) |
+| Женский голос | Женский голос Irina (Piper) |
+| Копия голоса | Локальная копия, если она отдельно установлена |
+| Без озвучивания | Ответы отображаются только в чате |
 
-**Нажмите на робота, чтобы узнать о нём больше:**
-
-<table>
-<tr>
-<td align="center" width="25%" valign="top">
-<details>
-<summary><img src="user_interface/images/agents/recordings.webp" alt="Джарвис" width="100%"><br><b>Джарвис</b></summary>
-<br>
-<sub><b>Голос:</b> настоящий голос Джарвиса через Fish Audio, а без интернета — готовые записи.<br><br>
-Красно-золотая броня и светящиеся глаза. Отвечает по умолчанию.</sub>
-</details>
-</td>
-<td align="center" width="25%" valign="top">
-<details>
-<summary><img src="user_interface/images/agents/jarvis_deep.webp" alt="Титан" width="100%"><br><b>Титан</b></summary>
-<br>
-<sub><b>Голос:</b> глубокий живой голос из Fish Audio, без интернета — Piper.<br><br>
-Сильный и спокойный рыцарь в зелёной броне с бронзой.</sub>
-</details>
-</td>
-<td align="center" width="25%" valign="top">
-<details>
-<summary><img src="user_interface/images/agents/jarvis_radio.webp" alt="Сигнал" width="100%"><br><b>Сигнал</b></summary>
-<br>
-<sub><b>Голос:</b> Джарвис из динамика, чёткий, будто говорит по рации. Без интернета — Piper.<br><br>
-Пилот с зеркальным золотым забралом.</sub>
-</details>
-</td>
-<td align="center" width="25%" valign="top">
-<details>
-<summary><img src="user_interface/images/agents/dmitri.webp" alt="Вектор" width="100%"><br><b>Вектор</b></summary>
-<br>
-<sub><b>Голос:</b> мужской, без эффектов. Работает без интернета.<br><br>
-Быстрый и точный гонщик в синей броне.</sub>
-</details>
-</td>
-</tr>
-<tr>
-<td align="center" width="25%" valign="top">
-<details>
-<summary><img src="user_interface/images/agents/ruslan.webp" alt="Кузнец" width="100%"><br><b>Кузнец</b></summary>
-<br>
-<sub><b>Голос:</b> мужской. Работает без интернета.<br><br>
-Инженер с шестью объективами и респиратором.</sub>
-</details>
-</td>
-<td align="center" width="25%" valign="top">
-<details>
-<summary><img src="user_interface/images/agents/irina.webp" alt="Аврора" width="100%"><br><b>Аврора</b></summary>
-<br>
-<sub><b>Голос:</b> женский. Работает без интернета.<br><br>
-Светлая и внимательная, в золотой тиаре и парящем венце.</sub>
-</details>
-</td>
-<td align="center" width="25%" valign="top">
-<details>
-<summary><img src="user_interface/images/agents/clone.webp" alt="Эхо" width="100%"><br><b>Эхо</b></summary>
-<br>
-<sub><b>Голос:</b> копия голоса Джарвиса прямо на вашем компьютере (XTTS-v2). Нужна видеокарта.<br><br>
-Скрытный, отвечает не сразу.</sub>
-</details>
-</td>
-<td align="center" width="25%" valign="middle">
-<sub>Шлемы, броню и подсветку всех роботов создаёт код (<code>tools/build_armour.py</code>).<br>
-Готовых 3D-моделей в проекте нет.</sub>
-</td>
-</tr>
-</table>
-
-<br>
+Локальные голоса Piper работают без интернета после установки моделей. Для установки
+отсутствующих голосов используйте команду из раздела «Руководство».
 
 ## ✨ Что умеет Джарвис
 
