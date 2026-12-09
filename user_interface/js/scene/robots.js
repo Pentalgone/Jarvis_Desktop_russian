@@ -1,8 +1,7 @@
 // Единственная визуальная модель Джарвиса. Голосовые настройки не меняют робота.
-import * as THREE from "three";
 import { getJarvisAppearance } from "../agents.js";
 import { ARMOUR_HEIGHT, ARMOUR_SCALE, createArmour } from "./armour_head.js";
-import { createLamp, createMaterials } from "./robot_parts.js";
+import { createLamp } from "./robot_parts.js";
 
 const ROBOT_SCALE = 0.62;
 const EYE_POWER = 1.1;
@@ -21,6 +20,5 @@ export async function createRobot(_voiceId, theme) {
     set emissiveIntensity(value) { state.power.value = value; },
   };
   const lamp = createLamp(colors);
-  createMaterials(colors);
   return { group, head, lamps: [eyes, lamp], animate: () => {} };
 }
