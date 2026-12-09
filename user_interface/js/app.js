@@ -908,7 +908,7 @@ function openAgents(setting) {
     },
   });
   carousel.open({
-    title: setting === "voice" ? "Выберите агента" : "Кто отвечает, когда записи нет",
+    title: setting === "voice" ? "Выберите голос Джарвиса" : "Выберите голос для ответов без записи",
     voices: getVoiceChoices(setting), selected: settings[setting], theme: getTheme(settings.theme),
   });
 }
