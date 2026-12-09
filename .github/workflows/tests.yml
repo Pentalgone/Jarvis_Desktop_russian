@@ -9,6 +9,7 @@ on:
       - main
       - master
       - feature/ai-office-diagnostics-readonly
+      - feature/local-windows-filesystem-bridge
 
 jobs:
   tests:
