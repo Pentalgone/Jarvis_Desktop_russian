@@ -64,6 +64,88 @@ def start(agent, brain):
     return agent.start(brain, "система", [], "сделай")
 
 
+def test_locked_confirmation_cannot_be_bypassed_by_allow_mode():
+    log = []
+    protected = Tool(
+        "read_project", "Прочитать файл проекта", {"path": {"type": "string"}},
+        lambda path: log.append(path) or "содержимое",
+        confirmation=lambda data: f"передать ИИ содержимое {data['path']}?",
+        locked_confirmation=True,
+    )
+    agent = Agent([protected], get_mode=lambda: "allow")
+    brain = FakeBrain(call_message(tool_call("read_project", {"path": "app/main.py"})), "Готово.")
+    result = start(agent, brain)
+    assert result.question == "передать ИИ содержимое app/main.py?"
+    assert log == []
+    completed = agent.resume(result.session, approved=True)
+    assert log == ["app/main.py"]
+    assert completed.text == "Готово."
+
+
+def test_locked_confirmation_scope_is_reused_within_one_task():
+    log = []
+    protected = Tool(
+        "read_project", "Прочитать файл проекта", {"path": {"type": "string"}, "project": {"type": "string"}},
+        lambda path, project: log.append((project, path)) or "содержимое",
+        confirmation=lambda data: f"разрешить чтение проекта {data['project']}?",
+        locked_confirmation=True,
+        approval_scope=lambda data: f"project-read:{data['project']}",
+    )
+    agent = Agent([protected], get_mode=lambda: "allow")
+    brain = FakeBrain(
+        call_message(
+            tool_call("read_project", {"project": "ai_office", "path": "app/main.py"}, "a"),
+            tool_call("read_project", {"project": "ai_office", "path": "app/models.py"}, "b"),
+        ),
+        "Готово.",
+    )
+    result = start(agent, brain)
+    assert result.question == "разрешить чтение проекта ai_office?"
+    completed = agent.resume(result.session, approved=True)
+    assert completed.text == "Готово."
+    assert log == [("ai_office", "app/main.py"), ("ai_office", "app/models.py")]
+
+
+def test_locked_confirmation_scope_does_not_authorize_another_project():
+    log = []
+    protected = Tool(
+        "read_project", "Прочитать файл проекта", {"project": {"type": "string"}},
+        lambda project: log.append(project) or "содержимое",
+        confirmation=lambda data: f"разрешить чтение проекта {data['project']}?",
+        locked_confirmation=True,
+        approval_scope=lambda data: f"project-read:{data['project']}",
+    )
+    agent = Agent([protected], get_mode=lambda: "allow")
+    brain = FakeBrain(
+        call_message(tool_call("read_project", {"project": "ai_office"})),
+        "Готово.",
+    )
+    result = start(agent, brain)
+    agent.resume(result.session, approved=True)
+    # Область согласия не переносится в следующую задачу.
+    next_result = start(agent, FakeBrain(call_message(tool_call("read_project", {"project": "jarvis"})), "Готово."))
+    assert next_result.question == "разрешить чтение проекта jarvis?"
+    assert log == ["ai_office"]
+
+
+def test_locked_confirmation_fails_closed_for_empty_prompt():
+    protected = Tool(
+        "read_project", "Прочитать файл", {},
+        lambda: "данные",
+        confirmation=lambda data: "",
+        locked_confirmation=True,
+    )
+    agent = Agent([protected], get_mode=lambda: "allow")
+    brain = FakeBrain(call_message(tool_call("read_project", {})), "Готово.")
+    result = start(agent, brain)
+    assert result.question == "Это действие требует отдельного подтверждения. Продолжить?"
+
+
+def test_locked_confirmation_requires_confirmation_callback():
+    with pytest.raises(ValueError, match="требуется функция подтверждения"):
+        Tool("unsafe", "опасно", {}, lambda: None, locked_confirmation=True)
+
+
 def test_plain_answer_needs_no_tools(agent, log):
     assert start(agent, FakeBrain("Небо голубое из-за рассеяния света.")).text.startswith("Небо")
     assert log == []

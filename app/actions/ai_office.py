@@ -38,7 +38,9 @@ def _get_json(path: str):
         not parsed.scheme and not parsed.netloc and not parsed.fragment
         and parsed.path in allowed_paths and not parsed.query
     )
-    if parsed.path == "/dispatcher/candidates" and not parsed.scheme and not parsed.netloc and not parsed.fragment:
+    is_candidates = parsed.path == "/dispatcher/candidates"
+    is_relative = not parsed.scheme and not parsed.netloc and not parsed.fragment
+    if is_candidates and is_relative:
         try:
             params = parse_qs(parsed.query, strict_parsing=True)
             allowed = (
@@ -109,7 +111,8 @@ def _post_empty(path: str):
     """Ставит в очередь только рабочий цикл конкретной основной задачи."""
     prefix = "/ai/tasks/"
     suffix = "/run"
-    task_id_text = path[len(prefix):-len(suffix)] if path.startswith(prefix) and path.endswith(suffix) else ""
+    has_task_path = path.startswith(prefix) and path.endswith(suffix)
+    task_id_text = path[len(prefix):-len(suffix)] if has_task_path else ""
     if not task_id_text.isdigit() or int(task_id_text) <= 0:
         raise ValueError("Недопустимый адрес запуска AI Office.")
     request = Request(f"{BASE_URL}{path}", method="POST")

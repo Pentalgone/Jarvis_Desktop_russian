@@ -95,6 +95,14 @@ class Tool:
     address_field: str = ""
     # Подтвердить можно только на экране: голос легко расслышать неправильно.
     screen_only: bool = False
+    # Нельзя отключить подтверждение даже в режиме «Разрешать всё».
+    locked_confirmation: bool = False
+    # Разрешение на ограниченную группу действий в рамках одной задачи.
+    approval_scope: Callable[[dict[str, Any]], str] | None = None
+
+    def __post_init__(self) -> None:
+        if self.locked_confirmation and self.confirmation is None:
+            raise ValueError(f"Для {self.name} требуется функция подтверждения")
 
     def schema(self) -> dict[str, Any]:
         """Описание действия в формате, который понимает ИИ."""
@@ -145,6 +153,8 @@ class AgentSession:
     changed_by: set[str] = field(default_factory=set)
     last_action: tuple[str, ...] = ()
     repeats: int = 0
+    # Согласованные пользователем области доступа действуют только в этой задаче.
+    approved_scopes: set[str] = field(default_factory=set)
 
     @property
     def is_private(self) -> bool:
@@ -199,9 +209,14 @@ class Agent:
     def resume(self, session: AgentSession, approved: bool) -> AgentResult:
         """Продолжает задачу после ответа пользователя на вопрос."""
         if approved:
-            # Разрешение относится только к одному действию, о котором спросили.
             call = session.queue.pop(0)
             tool, arguments, error = self._parse(session, call)
+            # Если вопрос относился к ограниченной области (например, чтению
+            # одного проекта), запоминаем согласие до завершения этой задачи.
+            if not error and tool and tool.approval_scope:
+                scope = tool.approval_scope(arguments)
+                if scope:
+                    session.approved_scopes.add(scope)
             result = error or self._execute(session, tool, arguments)
             self._finish_call(session, call, tool, result)
         else:
@@ -407,10 +422,17 @@ class Agent:
     ) -> str:
         """Решает, нужно ли разрешение. Пустая строка — действие можно выполнить сразу."""
         mode = self._get_mode()
-        if mode == "allow":
-            # Пользователь сам разрешил всё, включая скрипты и выключение компьютера.
-            return ""
         own_question = tool.confirmation(arguments) if tool.confirmation else ""
+        # Отдельный защитный барьер для инструментов, передающих локальные данные ИИ.
+        # Настройка «Разрешать всё» не может отменить это подтверждение.
+        if tool.locked_confirmation:
+            scope = tool.approval_scope(arguments) if tool.approval_scope else ""
+            if scope and scope in session.approved_scopes:
+                return ""
+            return own_question or "Это действие требует отдельного подтверждения. Продолжить?"
+        if mode == "allow":
+            # Пользователь сам разрешил обычные действия, кроме защищённых выше.
+            return ""
         after_untrusted = session.has_untrusted_text
         if own_question and tool.always_asks:
             warning = ". Будьте внимательнее: перед этим я прочитал посторонний текст"

@@ -160,6 +160,15 @@ def test_storing_service_never_sees_talk_with_other_service(make_assistant):
     assert "анекдот про программистов" in storing.requests[-1][0]
 
 
+def test_ai_office_create_and_run_require_confirmation_even_in_allow_mode(make_assistant):
+    jarvis = make_assistant()
+    tools = {tool.name: tool for tool in create_tools(jarvis.computer, jarvis.memory, lambda: NOW)}
+    assert tools["create_ai_office_task"].locked_confirmation
+    assert tools["start_ai_office_task"].locked_confirmation
+    assert tools["create_ai_office_task"].confirmation
+    assert tools["start_ai_office_task"].confirmation
+
+
 def test_storing_service_has_no_private_tools(make_assistant):
     brain = FakeBrain("Привет!", is_private=False)
     make_assistant(brain).handle("расскажи что-нибудь интересное")

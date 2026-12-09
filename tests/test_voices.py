@@ -11,12 +11,14 @@ RATE = 22050
 
 
 def test_every_voice_has_model_file():
-    missing = [
-        voice.id for voice in VOICES.values()
-        if not (app_folder() / voice.model_path).is_file()
-        or not (app_folder() / f"{voice.model_path}.json").is_file()
+    available = [
+        (app_folder() / voice.model_path).is_file()
+        and (app_folder() / f"{voice.model_path}.json").is_file()
+        for voice in VOICES.values()
     ]
-    assert missing == []
+    if not any(available):
+        pytest.skip("Голосовые модели поставляются отдельно от исходного кода.")
+    assert all(available)
 
 
 def test_jarvis_style_is_default_voice():
