@@ -1,4 +1,5 @@
 // Единственная визуальная модель Джарвиса. Голосовые настройки не меняют робота.
+import * as THREE from "three";
 import { getJarvisAppearance } from "../agents.js";
 import { ARMOUR_HEIGHT, ARMOUR_SCALE, createArmour } from "./armour_head.js";
 import { createLamp } from "./robot_parts.js";
