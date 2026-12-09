@@ -21,7 +21,7 @@ export const JARVIS_APPEARANCE = {
 export const AGENTS = VOICES;
 
 export function getAgent(voiceId) {
-  return VOICES[voiceId] ?? { ...VOICES.none, name: voiceId, character: "" };
+  return { ...(VOICES[voiceId] ?? { ...VOICES.none, name: voiceId, character: "" }), palette: JARVIS_APPEARANCE.palette };
 }
 
 export function getJarvisAppearance() {
