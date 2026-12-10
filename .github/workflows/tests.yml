@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - feature/local-windows-filesystem-bridge
-      - feature/jarvis-reliability-windows-app
   pull_request:
     branches:
       - main
