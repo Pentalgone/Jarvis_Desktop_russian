@@ -6,7 +6,7 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_sub
 
 VOICES = ("piper_dmitri", "piper_ruslan", "piper_irina")
 REQUIRED_FILES = [
-    "shared_key/gigachat_key.txt", "voice_models/vosk_ru/am",
+    "voice_models/vosk_ru/am",
     *(f"voice_models/{voice}" for voice in VOICES),
 ]
 missing_files = [name for name in REQUIRED_FILES if not Path(SPECPATH, name).exists()]
@@ -26,7 +26,6 @@ analysis = Analysis(
         ("certificates", "certificates"),
         # Этот файл запускает Python из установки клона, поэтому он нужен рядом.
         ("app/voice/clone_worker.py", "app/voice"),
-        ("shared_key", "shared_key"),
         *phrases,
         *((f"voice_models/{voice}", f"voice_models/{voice}") for voice in VOICES),
         ("voice_models/vosk_ru", "voice_models/vosk_ru"),
