@@ -8,7 +8,7 @@ from pptx import Presentation
 
 from app.actions.calculator import CalculationError, calculate
 from app.actions.office_documents import OfficeDocuments, Slide, plan_slides
-from app.actions.program_launcher import InstalledProgram, find_program, matches_window
+from app.actions.program_launcher import InstalledProgram, ProgramLauncher, find_program, matches_window
 from app.actions.weather import WeatherError, city_name_variants, find_place
 from app.actions.web_links import resolve_address
 
@@ -139,6 +139,25 @@ def test_program_is_found_by_spoken_name(spoken, app_id):
 @pytest.mark.parametrize("spoken", ["фотошоп", "", "а", "несуществующая программа"])
 def test_unknown_program_is_not_guessed(spoken):
     assert find_program(spoken, PROGRAMS) is None
+
+
+def test_program_launcher_opens_explicit_executable_path(tmp_path, monkeypatch):
+    executable = tmp_path / "Happ.exe"
+    executable.write_bytes(b"test executable")
+    calls = []
+    monkeypatch.setattr("app.actions.program_launcher.subprocess.Popen", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    assert ProgramLauncher().open(str(executable)) == "Happ"
+    assert calls[0][0][0] == [str(executable)]
+    assert calls[0][1]["cwd"] == str(tmp_path)
+
+
+@pytest.mark.parametrize("filename", ["missing.exe", "installer.bat"])
+def test_program_launcher_rejects_missing_or_non_executable_path(tmp_path, filename):
+    candidate = tmp_path / filename
+    if filename.endswith(".bat"):
+        candidate.write_text("echo test", encoding="utf-8")
+    assert ProgramLauncher().open(str(candidate)) is None
 
 
 @pytest.mark.parametrize("spoken, process, title, expected", [
