@@ -203,7 +203,7 @@ class ProgramLauncher:
             resolved = requested.resolve(strict=True)
             parts = [part.lower() for part in resolved.parts]
             protected = {
-                "windows", "programdata", "appdata", "$recycle.bin",
+                "windows", "programdata", "$recycle.bin",
                 "system volume information",
             }
             if any(part in protected for part in parts[1:]):
