@@ -21,6 +21,12 @@ if exist "shared_key\fish_voice.txt" (
         copy /Y "shared_key\fish_voice.txt" "%LOCALAPPDATA%\jarvis\shared_key\fish_voice.txt" >nul
     )
 )
+rem Install every model required by the packaged app before PyInstaller checks them.
+".venv\Scripts\python.exe" "tools\install_vosk_model.py"
+if errorlevel 1 goto failed
+".venv\Scripts\python.exe" "tools\install_required_voices.py"
+if errorlevel 1 goto failed
+rem The optional recording pack is not required for speech synthesis.
 ".venv\Scripts\python.exe" "tools\install_voice_pack.py" --if-needed --no-activate --output voice_phrases
 if errorlevel 1 goto failed
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean jarvis.spec
