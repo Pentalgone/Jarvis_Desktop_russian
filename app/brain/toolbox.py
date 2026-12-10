@@ -66,7 +66,9 @@ def _create_program_tools(computer: Any) -> list[Tool]:
         return "Результаты поиска открыты в браузере. Ты их не видишь"
 
     return [
-        Tool("open_program", "Открыть программу по названию или запустить существующий EXE по явно указанному полному абсолютному пути. При полном пути запускай только указанный файл, не заменяй его поиском по названию.", {"name": text_field()}, open_program, changes=True),
+        Tool("open_program", "Открыть программу по названию или запустить существующий EXE " 
+             "по явно указанному полному пути. Не заменяй его поиском по названию.",
+             {"name": text_field()}, open_program, changes=True),
         Tool("close_program", "Закрыть окна программы", {"name": text_field()}, close_program,
              changes=True, is_risky=True),
         Tool("open_website", "Открыть сайт в браузере", {"address": text_field()}, open_website,
