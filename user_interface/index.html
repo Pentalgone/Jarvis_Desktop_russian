@@ -368,7 +368,7 @@
           <h1 id="title-settings">Настройки</h1>
           <div class="settings-pages" role="group" aria-label="Страницы настроек">
             <button type="button" data-page="look" aria-pressed="true"><span data-app-icon="theme"></span><span>Внешний вид<small>Тема и заставка</small></span></button>
-            <button type="button" data-page="voice" aria-pressed="false"><span data-app-icon="agent"></span><span>Агент и голос<small>Кто и как говорит</small></span></button>
+            <button type="button" data-page="voice" aria-pressed="false"><span data-app-icon="agent"></span><span>Голос JARVIS<small>Как звучит помощник</small></span></button>
             <button type="button" data-page="access" aria-pressed="false"><span data-app-icon="microphone"></span><span>Микрофон и разрешения<small>Что можно Джарвису</small></span></button>
             <button type="button" data-page="brain" aria-pressed="false"><span data-app-icon="spark"></span><span>Искусственный интеллект<small>Кто отвечает на вопросы</small></span></button>
           </div>
@@ -681,33 +681,23 @@
     </form>
   </dialog>
 
-  <dialog id="agents" class="agents" aria-labelledby="agents-title">
-    <div class="agents-stage" data-agent="stage"></div>
-    <div class="agents-top">
-      <div>
-        <h2 id="agents-title" data-agent="title"></h2>
-        <p class="agents-loading" data-agent="loading" role="status" hidden>Голосовые варианты загружаются…</p>
+  <dialog id="agents" class="voice-picker" aria-labelledby="agents-title">
+    <form class="voice-picker-panel" method="dialog">
+      <header class="voice-picker-top">
+        <div>
+          <h2 id="agents-title" data-voice="title"></h2>
+          <p class="voice-picker-note">Внешность JARVIS остаётся неизменной при смене голоса.</p>
+        </div>
+        <button class="quiet-button" type="button" data-voice="close">Закрыть</button>
+      </header>
+      <label for="voice-choice">Голос помощника</label>
+      <select id="voice-choice" data-voice="choice"></select>
+      <p class="voice-picker-description" data-voice="description" aria-live="polite"></p>
+      <div class="voice-picker-actions">
+        <button class="quiet-button" type="button" data-voice="preview">Прослушать</button>
+        <button class="solid-button" type="button" data-voice="save">Сохранить</button>
       </div>
-      <button class="quiet-button" type="button" data-agent="close">Закрыть</button>
-    </div>
-    <button class="agents-arrow" type="button" data-agent="previous" aria-label="Предыдущий агент">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
-    </button>
-    <button class="agents-arrow" type="button" data-agent="next" aria-label="Следующий агент">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-    </button>
-    <div class="agents-info">
-      <div role="status">
-        <p class="agents-name" data-agent="name"></p>
-        <p class="agents-voice" data-agent="voice"></p>
-        <p class="agents-character" data-agent="character"></p>
-      </div>
-      <div class="agents-actions">
-        <button class="quiet-button" type="button" data-agent="preview">Послушать</button>
-        <button class="solid-button" type="button" data-agent="choose">Выбрать</button>
-      </div>
-      <div class="agents-dots" data-agent="dots"></div>
-    </div>
+    </form>
   </dialog>
 
   <dialog id="palette" class="palette" aria-label="Быстрые команды">

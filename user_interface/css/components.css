@@ -373,165 +373,43 @@ dialog h2 { margin: 0; font: 600 1.4rem/1.2 var(--display); letter-spacing: -0.0
   transform: translateX(-50%);
 }
 
-/* ---------- Выбор агента ---------- */
+/* ---------- Настройка голоса единого помощника ---------- */
 
-.agents {
-  width: 100vw;
-  max-width: none;
-  /* Полоса окна остаётся видна над залом. */
-  height: calc(100vh - var(--titlebar));
-  margin-top: var(--titlebar);
-  max-height: none;
+.voice-picker {
+  width: min(520px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(86vh, 640px);
+  margin: auto;
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: #000;
-  overflow: hidden;
-}
-.agents-stage { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
-.agents-stage:active { cursor: grabbing; }
-.agents-stage canvas { display: block; width: 100%; height: 100%; }
-.agents-stage.no-webgl { background: radial-gradient(circle at 50% 40%, var(--accent), transparent 45%), var(--base); }
-.agents-top {
-  position: absolute;
-  inset: 24px 28px auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  pointer-events: none;
-}
-.agents-top h2 { font-size: 1.3rem; }
-.agents-loading { margin: 4px 0 0; color: var(--accent); }
-.agents-top button, .agents-info button, .agents-arrow { pointer-events: auto; }
-.agents-info {
-  position: absolute;
-  inset: auto 20px 26px;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding-top: 90px;
-  /* Затемнение отделяет описание от края площадки. */
-  background: radial-gradient(ellipse 44% 72% at 50% 76%, rgb(0 0 0 / 88%) 26%, transparent);
-  text-align: center;
-  text-shadow: 0 0 12px #000, 0 0 4px #000;
-  pointer-events: none;
-}
-.agents-info p { margin: 0; }
-/* У текста на ярких кнопках тень выглядела бы грязью. */
-.agents-info button { text-shadow: none; }
-.agents-name { font: 600 clamp(2.2rem, 5.4vw, 4.2rem)/1 var(--display); letter-spacing: -0.045em; }
-.agents-voice { color: var(--accent); }
-.agents-character { max-width: 48ch; color: rgb(255 255 255 / 78%); }
-.agents-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0; }
-.agents-actions .chosen { background: none; border-color: var(--accent); color: var(--accent); }
-.agents-dots { display: flex; justify-content: center; }
-.agents-dots button { display: grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 0; background: none; }
-.agents-dots button::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background: rgb(255 255 255 / 34%);
-  transition: width 0.35s var(--ease), background 0.25s;
-}
-.agents-dots [aria-current="true"]::before { width: 26px; background: var(--accent); }
-.agents-arrow {
-  position: absolute;
-  inset: 44% auto auto 26px;
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 50%;
-  background: rgb(0 0 0 / 40%);
-}
-.agents-arrow:hover:enabled { border-color: var(--accent); color: var(--accent); }
-.agents-arrow[data-agent="next"] { inset: 44% 26px auto auto; }
-
-/* ---------- Быстрые команды ---------- */
-
-.palette {
-  width: min(760px, calc(100vw - 32px));
-  max-width: none;
-  height: min(580px, calc(100vh - 70px));
-  padding: 0;
-  overflow: hidden;
-}
-.palette[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.palette-search { display: flex; align-items: center; gap: 14px; padding: 20px 24px 14px; }
-.palette-search svg { width: 24px; height: 24px; color: var(--text-muted); }
-.palette-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  font: 400 1.4rem var(--display);
-  letter-spacing: -0.015em;
-}
-.palette-list {
-  margin: 0;
-  padding: 0 9px 62px;
-  overflow-y: auto;
-  list-style: none;
-  scrollbar-width: none;
-  mask-image: linear-gradient(#000 calc(100% - 92px), transparent calc(100% - 34px));
-}
-.palette-title { padding: 13px 14px 6px; color: var(--text-muted); font-size: 0.82rem; }
-.palette-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 48px;
-  padding: 7px 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-small);
-  cursor: pointer;
-}
-.palette-item small { flex: 1; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
-.palette-item span:last-child { color: var(--text-muted); font-size: 0.86rem; }
-.palette-item[aria-selected="true"] {
-  border-color: var(--line);
-  background: linear-gradient(90deg, rgb(255 255 255 / 17%), rgb(255 255 255 / 9%));
-}
-/* Подсказки лежат на отдельной стеклянной кнопке поверх списка. */
-.palette-keys {
-  position: absolute;
-  inset: auto 14px 12px auto;
-  display: flex;
-  gap: 16px;
-  margin: 0;
-  padding: 8px 15px;
   border: 1px solid var(--line-strong);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--raised) 60%, #000);
-  box-shadow: 0 10px 24px rgb(0 0 0 / 50%);
-  color: var(--text-muted);
-  font-size: 0.82rem;
+  border-radius: var(--radius-medium);
+  background: var(--base);
+  color: var(--text);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 48%);
 }
-
-@media (max-width: 900px) {
-  .agent-card { grid-template-columns: 72px minmax(0, 1fr); }
-  .agent-card > span:last-child { grid-column: 2; }
-  .agent-card img { width: 72px; height: 72px; }
-  .agents-top { inset: 14px 14px auto; }
-  .agents-top h2 { font-size: 1.05rem; }
-  .agents-info { inset: auto 12px 12px; gap: 5px; padding-top: 50px; }
-  .agents-arrow { display: none; }
-  .agents-character { font-size: 0.92rem; }
-  .palette-keys { display: none; }
-  .brain-card { grid-template-columns: auto minmax(0, 1fr); }
-  .brain-card button { grid-column: 1 / -1; }
+.voice-picker::backdrop { background: rgb(0 0 0 / 68%); backdrop-filter: blur(8px); }
+.voice-picker-panel { display: grid; gap: 14px; padding: 24px; }
+.voice-picker-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.voice-picker-top h2 { margin: 0; font-size: 1.35rem; }
+.voice-picker-note, .voice-picker-description { margin: 0; color: var(--text-muted); }
+.voice-picker-note { margin-top: 6px; font-size: 0.88rem; }
+.voice-picker label { font-size: 0.92rem; font-weight: 600; }
+.voice-picker select {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--field);
+  color: var(--text);
 }
-
-/* В низком окне описание закрыло бы робота. */
-@media (max-height: 520px) {
-  .agents-info { justify-items: end; text-align: right; padding-top: 20px; }
-  .agents-character, .agents-dots { display: none; }
-  .agents-name { font-size: 1.9rem; }
+.voice-picker select:focus {
+  border-color: rgb(var(--glow) / 70%);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(var(--glow) / 20%);
 }
+.voice-picker-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.voice-picker-actions button { min-width: 116px; }
 
 /* ---------- Свой сервис ИИ ---------- */
 
