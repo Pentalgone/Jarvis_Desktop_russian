@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/workspace.css">
   <script type="importmap">
     {
       "imports": {
@@ -566,6 +567,57 @@
       </section>
     </main>
 
+    <aside id="workspace-rail" class="workspace-rail" aria-label="Рабочая панель JARVIS">
+      <div class="workspace-brand">
+        <strong>PENTALGONE</strong>
+        <small>JARVIS · РАБОЧЕЕ ПРОСТРАНСТВО</small>
+      </div>
+
+      <section class="workspace-card" aria-labelledby="workspace-state-title">
+        <h2 id="workspace-state-title">Состояние</h2>
+        <div id="workspace-status" class="workspace-status" role="status" aria-live="polite">Запускаюсь</div>
+        <div class="workspace-details">
+          <div class="workspace-detail"><span>ИИ</span><strong id="workspace-brain">Проверяется</strong></div>
+          <div class="workspace-detail"><span>Микрофон</span><strong id="workspace-microphone">Проверяется</strong></div>
+          <div class="workspace-detail"><span>Голос</span><strong id="workspace-voice">JARVIS</strong></div>
+        </div>
+      </section>
+
+      <section class="workspace-card" aria-labelledby="workspace-actions-title">
+        <h2 id="workspace-actions-title">Быстрый доступ</h2>
+        <nav class="workspace-links" aria-label="Быстрые переходы">
+          <button type="button" data-open-view="chat">Открыть разговор</button>
+          <button type="button" data-open-view="tasks">Мои дела</button>
+          <button type="button" data-open-view="memory">Память</button>
+          <button type="button" data-open-view="settings">Настройки</button>
+        </nav>
+      </section>
+
+      <section class="workspace-card" aria-labelledby="workspace-tasks-title">
+        <h2 id="workspace-tasks-title">Мои дела</h2>
+        <div class="workspace-counts">
+          <div class="workspace-count"><strong data-count="tasks-open">0</strong><span>В работе</span></div>
+          <div class="workspace-count"><strong data-count="reminders">0</strong><span>Напоминания</span></div>
+        </div>
+      </section>
+
+      <section class="workspace-card" aria-labelledby="workspace-system-title">
+        <h2 id="workspace-system-title">Ресурсы компьютера</h2>
+        <div class="workspace-metrics">
+          <div class="workspace-metric" data-load="processor"><span>Процессор</span><strong data-value>—</strong></div>
+          <div class="workspace-metric" data-load="memory"><span>Оперативная память</span><strong data-value>—</strong></div>
+          <div class="workspace-metric" data-load="disk"><span>Диск C</span><strong data-value>—</strong></div>
+        </div>
+      </section>
+
+      <section class="workspace-card" aria-labelledby="workspace-events-title">
+        <h2 id="workspace-events-title">События</h2>
+        <ol id="workspace-events" class="workspace-events" role="log" aria-live="polite">
+          <li class="workspace-empty">События появятся здесь.</li>
+        </ol>
+      </section>
+    </aside>
+
     <footer class="dock">
       <div class="dock-status">
         <p id="heard-text" class="heard-text"></p>
@@ -744,5 +796,6 @@
   <div id="notice" class="notice" role="alert" hidden></div>
 
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/workspace_panel.js"></script>
 </body>
 </html>
