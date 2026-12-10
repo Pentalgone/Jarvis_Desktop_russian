@@ -188,7 +188,15 @@ class ProgramLauncher:
             program = find_program(spoken_name, self._programs)
         if program is None:
             return None
-        os.startfile(f"shell:AppsFolder\\{program.app_id}")
+        if program.app_id.startswith("exe:"):
+            executable = program.app_id[4:]
+            subprocess.Popen(
+                [executable], cwd=os.path.dirname(executable),
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=NO_CONSOLE_WINDOW,
+            )
+        else:
+            os.startfile(f"shell:AppsFolder\\{program.app_id}")
         return program.name
 
     def close(self, spoken_name: str) -> int:
