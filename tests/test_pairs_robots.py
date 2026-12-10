@@ -11,7 +11,7 @@ def agent_ids() -> list[str]:
     return [name for name in re.findall(r"^  (\w+): \{", text, re.MULTILINE) if name != "none"]
 
 
-def test_every_robot_has_a_portrait():
+def test_every_voice_has_a_portrait():
     for robot in agent_ids():
         assert (INTERFACE / "images" / "agents" / f"{robot}.webp").is_file(), robot
 
