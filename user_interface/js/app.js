@@ -230,7 +230,7 @@ function showChatDrawer(isOpen) {
   if (isOpen) getElement("chat-search").focus();
 }
 
-// Индикатор «печатает»: портрет агента и три точки, пока ждём ответ.
+// Индикатор «печатает»: портрет JARVIS и три точки, пока ждём ответ.
 function showTyping(isShown) {
   elements.messages.querySelector(".message-typing")?.remove();
   if (!isShown) return;
@@ -984,7 +984,7 @@ async function saveFishVoice() {
   if (!updated) return;
   keyInput.value = "";
   applySettings(updated);
-  showNotice("Голос сохранён. Теперь проверьте его и выберите агента «Волна».");
+  showNotice("Голос сохранён. Теперь проверьте и выберите голос «Волна».");
 }
 
 async function checkFishVoice() {
@@ -1184,7 +1184,7 @@ function drawFrame(now) {
   const deltaSeconds = Math.min((now - previousFrameTime) / 1000, MAX_FRAME_SECONDS);
   previousFrameTime = now;
   requestAnimationFrame(drawFrame);
-  // Под заставкой и залом агентов сферу не видно.
+  // Во время заставки и диалога выбора голоса сферу не видно.
   if (isIntroPlaying || getElement("agents").open) return;
   orbPlace.update();
   orb.setLevel(getSoundLevel(now));
@@ -1209,7 +1209,7 @@ function getPaletteItems() {
     hint: name === settings.theme ? "выбрана" : "", run: () => changeTheme(name),
   }));
   const actions = [
-    { title: "Выбрать агента", icon: "agent", words: "голос робот", run: () => openAgents("voice") },
+    { title: "Настроить голос JARVIS", icon: "agent", words: "голос озвучивание", run: () => openAgents("voice") },
     { title: "Показать заставку", icon: "helmet", words: "шлем маска", run: replayIntro },
     {
       title: settings.microphone_enabled ? "Выключить микрофон" : "Включить микрофон",
