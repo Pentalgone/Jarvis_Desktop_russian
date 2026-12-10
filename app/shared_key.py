@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 
 from app.brain.gigachat import is_gigachat_key
-from app.paths import app_folder
+from app.paths import app_folder, data_folder
 from app.voice.fish_voice import find_voice_id
 
 logger = logging.getLogger(__name__)
@@ -35,10 +35,20 @@ def _read_lines(path: Path) -> list[str]:
         return []
 
 
+def _key_folders(folder: Path | None = None) -> tuple[Path, ...]:
+    """Личные ключи хранятся вне каталога EXE; старое расположение читается для совместимости."""
+    if folder is not None:
+        return (folder,)
+    personal = data_folder()
+    bundled = app_folder()
+    return (personal,) if personal == bundled else (personal, bundled)
+
+
 def load_fish_keys(folder: Path | None = None) -> list[str]:
-    """Возвращает встроенные ключи Fish Audio по порядку, без повторов."""
+    """Возвращает личные ключи Fish Audio по порядку, без повторов."""
     keys = []
-    for line in _read_lines((folder or app_folder()) / FISH_KEYS_FILE):
+    for base in _key_folders(folder):
+        for line in _read_lines(base / FISH_KEYS_FILE):
         key = line.strip()
         # Строки с # — пояснения, ключ GigaChat сюда попасть не должен.
         if KEY_LINE.fullmatch(key) and not key.startswith("#") and not is_gigachat_key(key):
@@ -48,26 +58,27 @@ def load_fish_keys(folder: Path | None = None) -> list[str]:
 
 
 def load_fish_voice(folder: Path | None = None) -> str:
-    """Возвращает номер встроенного голоса Fish Audio или пустую строку."""
-    for line in _read_lines((folder or app_folder()) / FISH_VOICE_FILE):
-        voice_id = find_voice_id(line)
-        if voice_id:
-            return voice_id
+    """Возвращает номер личного голоса Fish Audio или пустую строку."""
+    for base in _key_folders(folder):
+        for line in _read_lines(base / FISH_VOICE_FILE):
+            voice_id = find_voice_id(line)
+            if voice_id:
+                return voice_id
     return ""
 
 
 def load_shared_key(folder: Path | None = None) -> str | None:
     """Возвращает общий ключ или None, если его нет или файл повреждён."""
-    path = (folder or app_folder()) / SHARED_KEY_FILE
-    try:
-        api_key = path.read_text(encoding="ascii").strip()
-    except FileNotFoundError:
-        return None
-    except (OSError, UnicodeDecodeError) as error:
-        # В журнал попадает только вид ошибки, без содержимого файла.
-        logger.error("Общий ключ не прочитан: %s", type(error).__name__)
-        return None
-    if not is_gigachat_key(api_key):
+    for base in _key_folders(folder):
+        path = base / SHARED_KEY_FILE
+        try:
+            api_key = path.read_text(encoding="ascii").strip()
+        except FileNotFoundError:
+            continue
+        except (OSError, UnicodeDecodeError) as error:
+            logger.error("Общий ключ не прочитан: %s", type(error).__name__)
+            continue
+        if is_gigachat_key(api_key):
+            return api_key
         logger.error("В файле с общим ключом лежит не ключ GigaChat")
-        return None
-    return api_key
+    return None
