@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from app.paths import app_folder
+
 DEFAULT_VOICE = "jarvis_radio"
 DEFAULT_SPEED = "normal"
 # Если готовой записи нет, ответ озвучивает голос в стиле Джарвиса, а не тишина.
@@ -48,6 +50,12 @@ class Voice:
 
 
 def _piper_path(name: str) -> str:
+    # Dmitri was distributed separately and is not part of the reproducible
+    # installer. Keep it when present; otherwise use the verified Ruslan model.
+    if name == "dmitri":
+        dmitri = app_folder() / "voice_models" / "piper_dmitri" / "ru_RU-dmitri-medium.onnx"
+        if not dmitri.is_file():
+            name = "ruslan"
     return f"voice_models/piper_{name}/ru_RU-{name}-medium.onnx"
 
 
