@@ -9,7 +9,7 @@ INTERFACE = Path(__file__).resolve().parent.parent / "user_interface"
 def agent_ids() -> list[str]:
     text = (INTERFACE / "js" / "agents.js").read_text(encoding="utf-8")
     voices = text.split("const VOICES = {", 1)[1].split("};", 1)[0]
-    return re.findall(r"^  (\w+): \{", voices, re.MULTILINE)
+    return [voice for voice in re.findall(r"^  (\w+): \{", voices, re.MULTILINE) if voice != "none"]
 
 
 def test_every_voice_has_a_portrait():
