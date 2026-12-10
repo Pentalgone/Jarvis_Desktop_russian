@@ -16,6 +16,22 @@ def data_folder() -> Path:
     custom_folder = os.environ.get("JARVIS_DATA_DIR")
     default_folder = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "jarvis"
     folder = Path(custom_folder) if custom_folder else default_folder
+
+    # Не позволяем SQLite незаметно создать новую пустую память при смене пути
+    # или исчезновении базы из уже настроенного профиля.
+    database = folder / "memory.db"
+    settings = folder / "settings.json"
+    if not database.exists():
+        if settings.exists():
+            raise FileNotFoundError(
+                f"База памяти JARVIS не найдена в {folder}. "
+                "Запуск остановлен, чтобы не создать пустую базу поверх прежнего профиля."
+            )
+        if custom_folder and (default_folder / "memory.db").exists():
+            raise FileNotFoundError(
+                f"В профиле уже есть база памяти: {default_folder / 'memory.db'}. "
+                "Указанный JARVIS_DATA_DIR не содержит базу; запуск остановлен."
+            )
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
