@@ -162,7 +162,12 @@ class FileManager:
         return files[:MAX_FOUND_FILES]
 
     def find(self, query: str) -> list[Path]:
-        """Ищет файлы и папки по словам из названия, новые идут первыми."""
+        """Ищет по названию в личных папках или проверяет явно указанный полный путь."""
+        requested = Path(query.strip().strip('"'))
+        if requested.is_absolute():
+            if not requested.exists():
+                return []
+            return [self._resolve(str(requested))]
         words = normalize_text(query).split()
         roots = meaningful_roots(query)
         if query.strip() == "*":
