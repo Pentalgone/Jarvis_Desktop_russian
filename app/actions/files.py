@@ -116,7 +116,7 @@ class FileManager:
                 "windows", "program files", "program files (x86)", "programdata",
                 "appdata", "$recycle.bin", "system volume information",
             }
-            if len(parts) < 3 or any(part in protected for part in parts[1:]):
+            if len(parts) < 2 or any(part in protected for part in parts[1:]):
                 raise FileProblem("это системная или служебная папка, доступ закрыт")
             inner_parts = resolved.parts[1:]
         else:
