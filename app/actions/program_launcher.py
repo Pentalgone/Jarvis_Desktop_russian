@@ -193,7 +193,29 @@ class ProgramLauncher:
             self._programs = load_installed_programs()
 
     def open(self, spoken_name: str) -> str | None:
-        """Запускает программу и возвращает её название или None."""
+        """Запускает программу по названию или явно указанному полному пути к EXE."""
+        requested = Path(spoken_name.strip().strip('"'))
+        if requested.is_absolute():
+            # Полный путь принимается только для существующего EXE-файла.
+            # Не запускаем скрипты, ярлыки, документы и произвольные команды.
+            if requested.suffix.lower() != ".exe" or not requested.is_file():
+                return None
+            resolved = requested.resolve(strict=True)
+            parts = [part.lower() for part in resolved.parts]
+            protected = {
+                "windows", "programdata", "appdata", "$recycle.bin",
+                "system volume information",
+            }
+            if any(part in protected for part in parts[1:]):
+                return None
+            executable = str(resolved)
+            subprocess.Popen(
+                [executable], cwd=str(resolved.parent),
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=NO_CONSOLE_WINDOW,
+            )
+            return resolved.stem
+
         program = find_program(spoken_name, self._programs)
         if program is None:
             # Список ещё не загружен, или программу установили после запуска Джарвиса.
