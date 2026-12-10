@@ -6,6 +6,7 @@ on:
       - feature/local-windows-filesystem-bridge
       - feature/jarvis-single-interface
       - feature/jarvis-three-panel-ui
+      - feature/jarvis-humanoid-android
   pull_request:
     branches:
       - main
@@ -15,6 +16,7 @@ on:
       - feature/jarvis-single-assistant
       - feature/jarvis-reliability-windows-app
       - feature/jarvis-single-interface
+      - feature/jarvis-three-panel-ui
 
 jobs:
   tests:
