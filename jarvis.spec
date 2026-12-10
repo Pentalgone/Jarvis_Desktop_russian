@@ -4,10 +4,16 @@ from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules
 
-VOICES = ("piper_dmitri", "piper_ruslan", "piper_irina")
+VOICES = ("piper_ruslan", "piper_irina")
+OPTIONAL_VOICES = ("piper_dmitri",)
 REQUIRED_FILES = [
     "voice_models/vosk_ru/am",
     *(f"voice_models/{voice}" for voice in VOICES),
+]
+OPTIONAL_VOICE_DATA = [
+    (f"voice_models/{voice}", f"voice_models/{voice}")
+    for voice in OPTIONAL_VOICES
+    if Path(SPECPATH, "voice_models", voice).is_dir()
 ]
 missing_files = [name for name in REQUIRED_FILES if not Path(SPECPATH, name).exists()]
 if missing_files:
@@ -28,6 +34,7 @@ analysis = Analysis(
         ("app/voice/clone_worker.py", "app/voice"),
         *phrases,
         *((f"voice_models/{voice}", f"voice_models/{voice}") for voice in VOICES),
+        *OPTIONAL_VOICE_DATA,
         ("voice_models/vosk_ru", "voice_models/vosk_ru"),
         *vosk_data,
         *collect_data_files("piper", includes=["espeak-ng-data/**"]),
