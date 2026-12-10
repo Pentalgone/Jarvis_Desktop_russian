@@ -9,6 +9,7 @@ import subprocess
 import threading
 from ctypes import wintypes
 from dataclasses import dataclass
+from pathlib import Path
 
 import psutil
 
@@ -105,9 +106,8 @@ def matches_window(spoken_name: str, process_name: str, title: str) -> bool:
     return spoken in (process, window_program)
 
 
-def load_installed_programs() -> list[InstalledProgram]:
-    """Получает программы из меню «Пуск» и системного реестра Windows."""
-    programs: dict[str, InstalledProgram] = {}
+def _load_start_apps() -> dict[str, InstalledProgram]:
+    """Получает приложения из меню «Пуск»."""
     script = (
         "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
         "ConvertTo-Json -Compress @(Get-StartApps | Select-Object Name, AppID)"
@@ -120,52 +120,65 @@ def load_installed_programs() -> list[InstalledProgram]:
             creationflags=NO_CONSOLE_WINDOW,
         ).stdout.decode("utf-8-sig")
         items = json.loads(output or "[]")
-        if isinstance(items, dict):
-            items = [items]
-        for item in items:
-            if item.get("Name") and item.get("AppID"):
-                programs[f"app:{item['AppID']}"] = InstalledProgram(item["Name"], item["AppID"])
-    except (OSError, subprocess.SubprocessError, json.JSONDecodeError, TypeError, AttributeError):
-        # Если PowerShell или Get-StartApps недоступен, используем App Paths ниже.
-        pass
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return {}
+    if isinstance(items, dict):
+        items = [items]
+    return {
+        f"app:{item['AppID']}": InstalledProgram(item["Name"], item["AppID"])
+        for item in items if item.get("Name") and item.get("AppID")
+    }
 
-    # App Paths содержит зарегистрированные Windows пути к исполняемым программам.
+
+def _load_app_paths() -> dict[str, InstalledProgram]:
+    """Получает исполняемые файлы из раздела App Paths реестра."""
     try:
         import winreg
-
-        registry_roots = (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE)
-        registry_path = r"Software\Microsoft\Windows\CurrentVersion\App Paths"
-        for root in registry_roots:
-            try:
-                with winreg.OpenKey(root, registry_path) as key:
-                    count = winreg.QueryInfoKey(key)[0]
-                    for index in range(count):
-                        try:
-                            entry = winreg.EnumKey(key, index)
-                            with winreg.OpenKey(key, entry) as app_key:
-                                raw, _ = winreg.QueryValueEx(app_key, "")
-                            match = re.match(r'^"([^"]+\.exe)"|^(.+?\.exe)(?:\s|$)', raw, re.I)
-                            candidate = Path(os.path.expandvars(next(value for value in match.groups() if value)))
-                            if candidate.is_file():
-                                stem = candidate.stem.lower()
-                                friendly = {
-                                    "chrome": "Google Chrome", "msedge": "Microsoft Edge",
-                                    "code": "Visual Studio Code", "telegram": "Telegram",
-                                    "firefox": "Firefox", "opera": "Opera",
-                                    "winword": "Microsoft Word", "excel": "Microsoft Excel",
-                                    "powerpnt": "Microsoft PowerPoint",
-                                }.get(stem, candidate.stem)
-                                programs.setdefault(
-                                    f"exe:{candidate}", InstalledProgram(friendly, f"exe:{candidate}")
-                                )
-                        except (OSError, StopIteration, AttributeError):
-                            continue
-            except OSError:
-                continue
     except ImportError:
-        pass
-    return list(programs.values())
+        return {}
+    programs = {}
+    registry_path = r"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths"
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(root, registry_path) as key:
+                count = winreg.QueryInfoKey(key)[0]
+                for index in range(count):
+                    _add_registry_program(winreg, key, index, programs)
+        except OSError:
+            continue
+    return programs
 
+
+def _add_registry_program(winreg, key, index: int, programs: dict) -> None:
+    """Добавляет найденный в реестре и существующий EXE."""
+    try:
+        entry = winreg.EnumKey(key, index)
+        with winreg.OpenKey(key, entry) as app_key:
+            raw, _ = winreg.QueryValueEx(app_key, "")
+        match = re.match(r'^"([^"]+\\.exe)"|^(.+?\\.exe)(?:\\s|$)', raw, re.I)
+        executable = next(value for value in match.groups() if value)
+        candidate = Path(os.path.expandvars(executable))
+        if not candidate.is_file():
+            return
+        stem = candidate.stem.lower()
+        names = {
+            "chrome": "Google Chrome", "msedge": "Microsoft Edge",
+            "code": "Visual Studio Code", "telegram": "Telegram",
+            "firefox": "Firefox", "opera": "Opera",
+            "winword": "Microsoft Word", "excel": "Microsoft Excel",
+            "powerpnt": "Microsoft PowerPoint",
+        }
+        name = names.get(stem, candidate.stem)
+        programs.setdefault(f"exe:{candidate}", InstalledProgram(name, f"exe:{candidate}"))
+    except (OSError, StopIteration, AttributeError, TypeError):
+        return
+
+
+def load_installed_programs() -> list[InstalledProgram]:
+    """Получает приложения из меню «Пуск» и реестра Windows."""
+    programs = _load_start_apps()
+    programs.update(_load_app_paths())
+    return list(programs.values())
 
 class ProgramLauncher:
     """Запускает программы и мягко закрывает их окна."""
