@@ -11,11 +11,11 @@ const VOICES = {
   none: { name: "Без озвучивания", character: "Ответы отображаются на экране без голосовой озвучки." },
 };
 
-// Единая визуальная палитра Джарвиса. Голос больше не меняет модель, броню или цвет.
+// Единая палитра Pentalgone: светлый титан, графит и холодное голубое свечение.
 export const JARVIS_APPEARANCE = {
   name: "Джарвис",
-  character: "Постоянный визуальный образ помощника.",
-  palette: { armour: 0x9c0d14, plate: 0xe2a53c, frame: 0x3b3d44, light: 0x8fe3ff, spark: 0xf2fdff },
+  character: "Оригинальный человекоподобный андроид Pentalgone JARVIS.",
+  palette: { armour: 0x263746, plate: 0xb7c9d8, frame: 0x202a35, light: 0x63d9ff, spark: 0xe7f8ff },
 };
 
 export const AGENTS = VOICES;
