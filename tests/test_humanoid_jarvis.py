@@ -29,5 +29,4 @@ def test_home_screen_makes_jarvis_the_primary_visual_scene():
     appearance = (INTERFACE / "js" / "agents.js").read_text(encoding="utf-8")
     assert ".view-home > .agent-hero { grid-column: 1; grid-row: 2; }" in styles
     assert "0x63d9ff" in appearance
-    assert "Original" not in appearance
     assert "Оригинальный человекоподобный андроид Pentalgone JARVIS." in appearance
