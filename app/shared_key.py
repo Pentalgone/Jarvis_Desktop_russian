@@ -49,11 +49,11 @@ def load_fish_keys(folder: Path | None = None) -> list[str]:
     keys = []
     for base in _key_folders(folder):
         for line in _read_lines(base / FISH_KEYS_FILE):
-        key = line.strip()
-        # Строки с # — пояснения, ключ GigaChat сюда попасть не должен.
-        if KEY_LINE.fullmatch(key) and not key.startswith("#") and not is_gigachat_key(key):
-            if key not in keys:
-                keys.append(key)
+            key = line.strip()
+            # Строки с # — пояснения, ключ GigaChat сюда попасть не должен.
+            if KEY_LINE.fullmatch(key) and not key.startswith("#") and not is_gigachat_key(key):
+                if key not in keys:
+                    keys.append(key)
     return keys
 
 
