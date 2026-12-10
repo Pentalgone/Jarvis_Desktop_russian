@@ -47,7 +47,7 @@ def test_single_jarvis_armour_assets_match_loader():
     script = (INTERFACE / "js" / "scene" / "armour.js").read_text(encoding="utf-8")
     robots = (INTERFACE / "js" / "scene" / "robots.js").read_text(encoding="utf-8")
     assert 'createArmour(colors, "jarvis")' in robots
-    parts = re.findall(r"^  (\\w+): \\{ rows: (\\d+), columns: (\\d+) \\},$", script, re.M)
+    parts = re.findall(r"^  (\w+): \\{ rows: (\d+), columns: (\d+) \\},$", script, re.M)
     assert {name for name, _, _ in parts} == {"helmet", "neck", "collar"}
     for name, rows, columns in parts:
         # У каждой точки сетки три числа по четыре байта.
