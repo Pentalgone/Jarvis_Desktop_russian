@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/local-windows-filesystem-bridge
+      - feature/jarvis-single-interface
   pull_request:
     branches:
       - main
@@ -11,6 +12,7 @@ on:
       - feature/ai-office-diagnostics-readonly
       - feature/local-windows-filesystem-bridge
       - feature/jarvis-single-assistant
+      - feature/jarvis-reliability-windows-app
 
 jobs:
   tests:
