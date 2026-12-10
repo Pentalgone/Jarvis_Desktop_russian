@@ -46,7 +46,9 @@ def test_single_jarvis_armour_assets_match_loader():
     folder = INTERFACE / "models" / "armour" / "jarvis"
     script = (INTERFACE / "js" / "scene" / "armour.js").read_text(encoding="utf-8")
     robots = (INTERFACE / "js" / "scene" / "robots.js").read_text(encoding="utf-8")
-    assert 'createArmour(colors, "jarvis")' in robots
+    assert "buildHead(head" in robots
+    assert "buildBody(figure" in robots
+    assert "createArmour" not in robots
     parts = re.findall(r"^  (\w+): \{ rows: (\d+), columns: (\d+) \},$", script, re.M)
     assert {name for name, _, _ in parts} == {"helmet", "neck", "collar"}
     for name, rows, columns in parts:
