@@ -1,7 +1,7 @@
 // Управление окном: разговор, разделы, настройки и события от Python.
 
-import { AgentCarousel } from "./agent_carousel.js";
-import { getAgent } from "./agents.js";
+import { VoicePicker } from "./voice_picker.js";
+import { getAgent, getJarvisAppearance } from "./agents.js";
 import { renderChatList, renderMessage, renderQuestion, setUpTools } from "./chat_view.js";
 import { createChoices, showChoices } from "./choices.js";
 import { setUpCustomProviders, showCustomProviders } from "./custom_providers.js";
@@ -27,6 +27,8 @@ const NOTICE_MILLISECONDS = 6000;
 const MAX_PICTURES = 4;
 const MAX_PICTURE_BYTES = 15 * 1024 * 1024;
 const MAX_FRAME_SECONDS = 0.05;
+const JARVIS_VISUAL_ID = "jarvis";
+const JARVIS_PORTRAIT_ID = "recordings";
 const START_SUGGESTIONS = [
   "Сделай презентацию про космос с картинками", "Что ты умеешь?", "Проверь систему",
 ];
@@ -94,6 +96,7 @@ const memoryMap = new MemoryMap(getElement("memory-map"), showMemoryItem);
 // и ждать ответа. Что показать на экране, решает updateMode.
 const activity = { isReady: false, requests: 0, isListening: false, isSpeaking: false };
 let settings = {};
+let voicePicker;
 let speech = null;
 let microphoneLevel = 0;
 let noticeTimer = 0;
@@ -187,7 +190,7 @@ function addMessage(author, text, pictures = [], extra = {}) {
   if (author === "user") getElement("chat-ideas").hidden = true;
   if (!text && !pictures.length && !extra.details) return null;
   const element = renderMessage({ author, text, pictures, ...extra }, {
-    portrait: (image) => showPortrait(image, settings.voice), createPicture,
+    portrait: (image) => showPortrait(image, JARVIS_PORTRAIT_ID), createPicture,
     speak: (words) => callPython("speak_text", words),
     retry: () => lastQuestion && sendMessage(lastQuestion),
   });
@@ -236,7 +239,7 @@ function showTyping(isShown) {
   const face = document.createElement("img");
   face.className = "message-face";
   face.alt = "";
-  showPortrait(face, settings.voice);
+  showPortrait(face, JARVIS_PORTRAIT_ID);
   const dots = document.createElement("span");
   dots.className = "typing-dots";
   dots.setAttribute("aria-label", "Джарвис думает");
@@ -866,10 +869,12 @@ function showChosenAgents() {
     const voiceId = settings[setting];
     const voice = getVoiceChoices(setting).find(({ id }) => id === voiceId);
     for (const name of document.querySelectorAll(`[data-agent-name="${setting}"]`)) {
-      name.textContent = getAgent(voiceId).name;
+      name.textContent = getJarvisAppearance().name;
     }
     for (const image of document.querySelectorAll(`[data-portrait="${setting}"]`)) {
-      if (image.dataset.agentId !== voiceId) showPortrait(image, voiceId);
+      if (image.dataset.agentId !== JARVIS_PORTRAIT_ID) {
+        showPortrait(image, JARVIS_PORTRAIT_ID);
+      }
     }
     getElement(`${prefix}-title`).textContent = voice?.title ?? "";
   }
@@ -889,15 +894,23 @@ async function prepareHome() {
 }
 
 function loadLiveAgent() {
-  return liveAgent.show(settings.voice, getTheme(shownTheme));
+  return liveAgent.show(JARVIS_VISUAL_ID, getTheme(shownTheme));
 }
 
 function openAgents(setting) {
+  if (!voicePicker) {
+    voicePicker = new VoicePicker(getElement("agents"), {
+      preview: (id) => callPython("preview_voice", id),
+      stop: () => callPython("stop_speaking"),
+    });
+  }
   let chosen = settings[setting];
-  const carousel = new AgentCarousel(getElement("agents"), {
-    preview: (id) => callPython("preview_voice", id),
-    stop: () => callPython("stop_speaking"),
-    getLevel: getSoundLevel,
+  voicePicker.open({
+    title: setting === "voice"
+      ? "Выберите голос Джарвиса"
+      : "Выберите голос для ответов без записи",
+    voices: getVoiceChoices(setting),
+    selected: settings[setting],
     select: async (id) => {
       const updated = await callPython("change_setting", setting, id);
       if (updated) {
@@ -906,10 +919,6 @@ function openAgents(setting) {
       }
       return chosen === id;
     },
-  });
-  carousel.open({
-    title: setting === "voice" ? "Выберите голос Джарвиса" : "Выберите голос для ответов без записи",
-    voices: getVoiceChoices(setting), selected: settings[setting], theme: getTheme(settings.theme),
   });
 }
 
