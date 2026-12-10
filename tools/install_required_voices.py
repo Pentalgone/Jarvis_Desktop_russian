@@ -40,6 +40,7 @@ VOICES = {
 
 
 def sha256_file(path: Path) -> str:
+    """Вычисляет SHA-256 файла модели."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -48,6 +49,7 @@ def sha256_file(path: Path) -> str:
 
 
 def valid_model(path: Path, item: dict) -> bool:
+    """Проверяет размер и контрольную сумму модели голоса."""
     return (
         path.is_file()
         and path.stat().st_size == item["size"]
@@ -56,6 +58,7 @@ def valid_model(path: Path, item: dict) -> bool:
 
 
 def valid_config(path: Path, dataset: str) -> bool:
+    """Проверяет обязательные поля конфигурации Piper."""
     try:
         config = json.loads(path.read_text(encoding="utf-8"))
         return (
@@ -68,6 +71,7 @@ def valid_config(path: Path, dataset: str) -> bool:
 
 
 def backup_existing(path: Path) -> None:
+    """Создаёт резервную копию существующего файла перед заменой."""
     if not path.exists():
         return
     backup = path.with_name(path.name + ".backup")
@@ -79,6 +83,7 @@ def backup_existing(path: Path) -> None:
 
 
 def download(url: str, target: Path, expected_sha256: str, expected_size: int) -> None:
+    """Скачивает файл во временный путь и проверяет его целостность."""
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(target.name + ".part")
     digest = hashlib.sha256()
@@ -101,6 +106,7 @@ def download(url: str, target: Path, expected_sha256: str, expected_size: int) -
 
 
 def install_voice(name: str, force: bool = False) -> str:
+    """Устанавливает одну модель Piper и её конфигурацию."""
     item = VOICES[name]
     folder = VOICE_ROOT / item["folder"]
     model = folder / item["model"]
@@ -150,6 +156,7 @@ def install_voice(name: str, force: bool = False) -> str:
 
 
 def main() -> int:
+    """Устанавливает оба обязательных голоса и возвращает код результата."""
     parser = argparse.ArgumentParser(description="Установить женский и инженерный голоса JARVIS.")
     parser.add_argument(
         "--force", action="store_true",

@@ -21,3 +21,10 @@ def test_voice_config_validation(tmp_path):
     path.write_text(json.dumps(config), encoding="utf-8")
     assert valid_config(path, "irina")
     assert not valid_config(path, "ruslan")
+
+
+def test_vosk_installer_uses_the_official_small_russian_model():
+    from tools.install_vosk_model import SHA256, URL
+
+    assert URL == "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip"
+    assert len(SHA256) == 64

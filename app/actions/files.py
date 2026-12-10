@@ -96,15 +96,31 @@ class FileManager:
             # Имя без папки — это файл из папки Джарвиса.
             is_name = path == Path(path).name
             requested = self._new_files_folder / path if is_name else Path(path)
-            # resolve() раскрывает «..» и ссылки, с помощью которых можно выйти из папки.
+            # Не принимаем обход через ..: пользователь должен передать точный абсолютный путь.
+            if ".." in requested.parts:
+                raise FileProblem("укажи полный путь без переходов через '..'")
             resolved = requested.resolve(strict=True)
+        except FileProblem:
+            raise
         except (OSError, ValueError) as error:
             raise FileProblem("такого файла или папки нет") from error
+
         parents = [folder for folder in self._folders if resolved.is_relative_to(folder)]
-        if not parents:
-            raise FileProblem("у меня есть доступ только к вашим личным папкам")
-        # Проверяем только путь внутри личной папки: где находится она сама, неважно.
-        inner_parts = resolved.relative_to(parents[0]).parts
+        if parents:
+            inner_parts = resolved.relative_to(parents[0]).parts
+        elif Path(path).is_absolute():
+            # Явно переданный абсолютный путь разрешён и вне стандартных папок.
+            # Системные каталоги, профили приложений и корень диска остаются закрыты.
+            parts = [part.lower() for part in resolved.parts]
+            protected = {
+                "windows", "program files", "program files (x86)", "programdata",
+                "appdata", "$recycle.bin", "system volume information",
+            }
+            if len(parts) < 2 or any(part in protected for part in parts[1:]):
+                raise FileProblem("это системная или служебная папка, доступ закрыт")
+            inner_parts = resolved.parts[1:]
+        else:
+            raise FileProblem("укажи полный путь к существующему файлу или папке")
         if any(part.lower() in SKIPPED_FOLDERS for part in inner_parts):
             raise FileProblem("эта папка служебная, её лучше не трогать")
         return resolved
@@ -146,7 +162,12 @@ class FileManager:
         return files[:MAX_FOUND_FILES]
 
     def find(self, query: str) -> list[Path]:
-        """Ищет файлы и папки по словам из названия, новые идут первыми."""
+        """Ищет по названию в личных папках или проверяет явно указанный полный путь."""
+        requested = Path(query.strip().strip('"'))
+        if requested.is_absolute():
+            if not requested.exists():
+                return []
+            return [self._resolve(str(requested))]
         words = normalize_text(query).split()
         roots = meaningful_roots(query)
         if query.strip() == "*":

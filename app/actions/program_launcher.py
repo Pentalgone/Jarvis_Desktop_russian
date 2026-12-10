@@ -9,6 +9,7 @@ import subprocess
 import threading
 from ctypes import wintypes
 from dataclasses import dataclass
+from pathlib import Path
 
 import psutil
 
@@ -105,20 +106,79 @@ def matches_window(spoken_name: str, process_name: str, title: str) -> bool:
     return spoken in (process, window_program)
 
 
-def load_installed_programs() -> list[InstalledProgram]:
-    """Получает от Windows список программ из меню «Пуск»."""
+def _load_start_apps() -> dict[str, InstalledProgram]:
+    """Получает приложения из меню «Пуск»."""
     script = (
         "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
         "ConvertTo-Json -Compress @(Get-StartApps | Select-Object Name, AppID)"
     )
-    output = subprocess.run(
-        [system_program("WindowsPowerShell/v1.0/powershell.exe"), "-NoProfile",
-         "-NonInteractive", "-Command", script],
-        capture_output=True, stdin=subprocess.DEVNULL, timeout=30, check=True,
-        creationflags=NO_CONSOLE_WINDOW,
-    ).stdout.decode("utf-8-sig")
-    return [InstalledProgram(item["Name"], item["AppID"]) for item in json.loads(output or "[]")]
+    try:
+        output = subprocess.run(
+            [system_program("WindowsPowerShell/v1.0/powershell.exe"), "-NoProfile",
+             "-NonInteractive", "-Command", script],
+            capture_output=True, stdin=subprocess.DEVNULL, timeout=30, check=True,
+            creationflags=NO_CONSOLE_WINDOW,
+        ).stdout.decode("utf-8-sig")
+        items = json.loads(output or "[]")
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return {}
+    if isinstance(items, dict):
+        items = [items]
+    return {
+        f"app:{item['AppID']}": InstalledProgram(item["Name"], item["AppID"])
+        for item in items if item.get("Name") and item.get("AppID")
+    }
 
+
+def _load_app_paths() -> dict[str, InstalledProgram]:
+    """Получает исполняемые файлы из раздела App Paths реестра."""
+    try:
+        import winreg
+    except ImportError:
+        return {}
+    programs = {}
+    registry_path = r"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths"
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(root, registry_path) as key:
+                count = winreg.QueryInfoKey(key)[0]
+                for index in range(count):
+                    _add_registry_program(winreg, key, index, programs)
+        except OSError:
+            continue
+    return programs
+
+
+def _add_registry_program(winreg, key, index: int, programs: dict) -> None:
+    """Добавляет найденный в реестре и существующий EXE."""
+    try:
+        entry = winreg.EnumKey(key, index)
+        with winreg.OpenKey(key, entry) as app_key:
+            raw, _ = winreg.QueryValueEx(app_key, "")
+        match = re.match(r'^"([^"]+\\.exe)"|^(.+?\\.exe)(?:\\s|$)', raw, re.I)
+        executable = next(value for value in match.groups() if value)
+        candidate = Path(os.path.expandvars(executable))
+        if not candidate.is_file():
+            return
+        stem = candidate.stem.lower()
+        names = {
+            "chrome": "Google Chrome", "msedge": "Microsoft Edge",
+            "code": "Visual Studio Code", "telegram": "Telegram",
+            "firefox": "Firefox", "opera": "Opera",
+            "winword": "Microsoft Word", "excel": "Microsoft Excel",
+            "powerpnt": "Microsoft PowerPoint",
+        }
+        name = names.get(stem, candidate.stem)
+        programs.setdefault(f"exe:{candidate}", InstalledProgram(name, f"exe:{candidate}"))
+    except (OSError, StopIteration, AttributeError, TypeError):
+        return
+
+
+def load_installed_programs() -> list[InstalledProgram]:
+    """Получает приложения из меню «Пуск» и реестра Windows."""
+    programs = _load_start_apps()
+    programs.update(_load_app_paths())
+    return list(programs.values())
 
 class ProgramLauncher:
     """Запускает программы и мягко закрывает их окна."""
@@ -133,7 +193,29 @@ class ProgramLauncher:
             self._programs = load_installed_programs()
 
     def open(self, spoken_name: str) -> str | None:
-        """Запускает программу и возвращает её название или None."""
+        """Запускает программу по названию или явно указанному полному пути к EXE."""
+        requested = Path(spoken_name.strip().strip('"'))
+        if requested.is_absolute():
+            # Полный путь принимается только для существующего EXE-файла.
+            # Не запускаем скрипты, ярлыки, документы и произвольные команды.
+            if requested.suffix.lower() != ".exe" or not requested.is_file():
+                return None
+            resolved = requested.resolve(strict=True)
+            parts = [part.lower() for part in resolved.parts]
+            protected = {
+                "windows", "programdata", "$recycle.bin",
+                "system volume information",
+            }
+            if any(part in protected for part in parts[1:]):
+                return None
+            executable = str(resolved)
+            subprocess.Popen(
+                [executable], cwd=str(resolved.parent),
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=NO_CONSOLE_WINDOW,
+            )
+            return resolved.stem
+
         program = find_program(spoken_name, self._programs)
         if program is None:
             # Список ещё не загружен, или программу установили после запуска Джарвиса.
@@ -141,7 +223,15 @@ class ProgramLauncher:
             program = find_program(spoken_name, self._programs)
         if program is None:
             return None
-        os.startfile(f"shell:AppsFolder\\{program.app_id}")
+        if program.app_id.startswith("exe:"):
+            executable = program.app_id[4:]
+            subprocess.Popen(
+                [executable], cwd=os.path.dirname(executable),
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=NO_CONSOLE_WINDOW,
+            )
+        else:
+            os.startfile(f"shell:AppsFolder\\{program.app_id}")
         return program.name
 
     def close(self, spoken_name: str) -> int:

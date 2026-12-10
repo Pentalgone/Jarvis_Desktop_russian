@@ -42,23 +42,18 @@ def test_window_does_not_load_anything_from_internet():
         assert not re.search(r"""(?:src|href)=["']https?:|url\(["']?https?:""", content), path.name
 
 
-def test_armour_files_match_scripts():
-    folder = INTERFACE / "models" / "armour"
+def test_single_jarvis_armour_assets_match_loader():
+    folder = INTERFACE / "models" / "armour" / "jarvis"
     script = (INTERFACE / "js" / "scene" / "armour.js").read_text(encoding="utf-8")
-    builder = (INTERFACE.parent / "tools" / "build_armour.py").read_text(encoding="utf-8")
     robots = (INTERFACE / "js" / "scene" / "robots.js").read_text(encoding="utf-8")
+    assert 'createArmour(colors, "jarvis")' in robots
     parts = re.findall(r"^  (\w+): \{ rows: (\d+), columns: (\d+) \},$", script, re.M)
-    folders = set(re.findall(r'folder: "(\w+)"', robots))
-    assert folders == {path.name for path in folder.iterdir()}
+    assert {name for name, _, _ in parts} == {"helmet", "neck", "collar"}
     for name, rows, columns in parts:
-        assert f'"{name}": ({rows}, {columns})' in builder
-        # Шея у всех роботов одна и лежит в папке Джарвиса.
-        for robot in {"jarvis"} if name == "neck" else folders:
-            model = folder / robot / f"{name}.bin"
-            # У каждой точки сетки три числа по четыре байта.
-            assert model.stat().st_size == int(rows) * int(columns) * 12
-            for kind in ("color", "normal", "surface"):
-                assert (folder / robot / f"{name}_{kind}.webp").is_file()
+        # У каждой точки сетки три числа по четыре байта.
+        assert (folder / f"{name}.bin").stat().st_size == int(rows) * int(columns) * 12
+        for kind in ("color", "normal", "surface"):
+            assert (folder / f"{name}_{kind}.webp").is_file()
     assert (INTERFACE / "vendor" / "three" / "LICENSE").is_file()
 
 
@@ -91,14 +86,14 @@ def test_window_has_all_elements_for_scripts():
         assert f'data-page-content="{page_name}"' in page
 
 
-def test_every_voice_has_agent():
+def test_every_voice_uses_the_single_jarvis_appearance():
     agents = (INTERFACE / "js" / "agents.js").read_text(encoding="utf-8")
     robots = (INTERFACE / "js" / "scene" / "robots.js").read_text(encoding="utf-8")
-    known_robots = robots[robots.index("const ROBOTS"):]
-    # Голос Fish Audio теперь у Джарвиса и Титана, отдельного агента у него нет.
+    assert "export const AGENTS = VOICES" in agents
+    assert "export function getJarvisAppearance()" in agents
+    assert 'createArmour(colors, "jarvis")' in robots
     for voice in (RECORDINGS_VOICE, CLONE_VOICE, *VOICES):
         assert re.search(rf"^  {voice}:", agents, re.M), voice
-        assert f"  {voice}: {{ folder:" in known_robots, voice
         assert (INTERFACE / "images" / "agents" / f"{voice}.webp").is_file(), voice
     assert re.search(rf"^  {SILENT_VOICE}:", agents, re.M)
 

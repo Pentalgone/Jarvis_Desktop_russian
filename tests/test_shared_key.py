@@ -120,4 +120,6 @@ def test_build_contains_every_voice_from_settings():
     spec = (PROJECT_FOLDER / "jarvis.spec").read_text(encoding="utf-8")
     folders = {Path(voice.model_path).parent.name for voice in VOICES.values()}
     assert all(f'"{folder}"' in spec for folder in folders)
-    assert '"av"' not in spec and "shared_key/gigachat_key.txt" in spec
+    assert '"av"' not in spec
+    assert "shared_key/gigachat_key.txt" not in spec
+    assert '("shared_key", "shared_key")' not in spec

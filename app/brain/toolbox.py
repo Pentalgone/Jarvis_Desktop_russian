@@ -66,7 +66,9 @@ def _create_program_tools(computer: Any) -> list[Tool]:
         return "Результаты поиска открыты в браузере. Ты их не видишь"
 
     return [
-        Tool("open_program", "Открыть программу", {"name": text_field()}, open_program, changes=True),
+        Tool("open_program", "Открыть программу по названию или запустить существующий EXE " 
+             "по явно указанному полному пути. Не заменяй его поиском по названию.",
+             {"name": text_field()}, open_program, changes=True),
         Tool("close_program", "Закрыть окна программы", {"name": text_field()}, close_program,
              changes=True, is_risky=True),
         Tool("open_website", "Открыть сайт в браузере", {"address": text_field()}, open_website,
@@ -100,7 +102,9 @@ def _create_document_tools(
     def create_spreadsheet(title: str, rows: list, chart: str = "") -> str:
         return describe_document(computer.create_spreadsheet(title, rows, chart))
 
-    path = text_field("полный путь из find_files")
+    path = text_field(
+        "полный абсолютный путь или путь, найденный через find_files"
+    )
     return [
         *create_picture_tools(computer, get_brain),
         *create_more_tools(computer),
@@ -114,8 +118,12 @@ def _create_document_tools(
         Tool("create_text_file", "Создать текстовый файл .txt, .md или .csv",
              {"name": text_field(), "text": text_field()}, computer.create_text_file, changes=True,
              only_creates=True),
-        Tool("find_files", "Найти файлы и папки по словам из названия. Звёздочка * покажет все файлы из "
-             "папки Джарвиса", {"query": text_field()},
+        Tool(
+            "find_files",
+            "Найти файлы и папки по словам из названия в личных папках. "
+            "Для других папок передай полный абсолютный путь. "
+            "Звёздочка * покажет все файлы из папки Джарвиса",
+            {"query": text_field()},
              computer.find_files, returns_untrusted=True, is_private=True),
         Tool("open_file", "Открыть файл или папку", {"path": path}, computer.open_file, changes=True,
              is_private=True),
