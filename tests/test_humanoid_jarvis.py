@@ -30,3 +30,23 @@ def test_home_screen_makes_jarvis_the_primary_visual_scene():
     assert ".view-home > .agent-hero { grid-column: 1; grid-row: 2; }" in styles
     assert "0x63d9ff" in appearance
     assert "Оригинальный человекоподобный андроид Pentalgone JARVIS." in appearance
+
+
+def test_sidebar_portrait_uses_the_same_original_android():
+    loader = (INTERFACE / "js" / "portraits.js").read_text(encoding="utf-8")
+    portrait = INTERFACE / "images" / "agents" / "jarvis-android.svg"
+    assert portrait.is_file()
+    assert 'id === "recordings"' in loader
+    assert "images/agents/jarvis-android.svg" in loader
+    svg = portrait.read_text(encoding="utf-8")
+    assert "Pentalgone JARVIS" in svg
+    assert "Iron Man" not in svg
+
+
+def test_humanoid_model_has_layered_shoulders_and_arms():
+    model = (INTERFACE / "js" / "scene" / "robots.js").read_text(encoding="utf-8")
+    assert "function buildArm" in model
+    assert "buildArm(figure, -1" in model
+    assert "buildArm(figure, 1" in model
+    assert "function panel" in model
+    assert "emissiveIntensity: 1.45" in model
