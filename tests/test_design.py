@@ -93,7 +93,9 @@ def test_every_voice_uses_the_single_jarvis_appearance():
     robots = (INTERFACE / "js" / "scene" / "robots.js").read_text(encoding="utf-8")
     assert "export const AGENTS = VOICES" in agents
     assert "export function getJarvisAppearance()" in agents
-    assert 'createArmour(colors, "jarvis")' in robots
+    assert "buildHead(head" in robots
+    assert "buildBody(figure" in robots
+    assert "createArmour" not in robots
     for voice in (RECORDINGS_VOICE, CLONE_VOICE, *VOICES):
         assert re.search(rf"^  {voice}:", agents, re.M), voice
         assert (INTERFACE / "images" / "agents" / f"{voice}.webp").is_file(), voice
