@@ -4,10 +4,13 @@
 
 .view-home {
   display: grid;
-  grid-template: auto minmax(270px, 1fr) minmax(178px, 26vh) / minmax(0, 1.62fr) minmax(250px, 1fr);
+  grid-template: auto minmax(300px, 1.18fr) minmax(178px, 0.72fr) / minmax(0, 1.2fr) minmax(250px, 0.9fr);
   gap: 14px;
   overflow: hidden auto;
 }
+/* Главный визуальный акцент — сам JARVIS; сферическая сцена остаётся вспомогательной. */
+.view-home > .agent-hero { grid-column: 1; grid-row: 2; }
+.view-home > .stage { grid-column: 2; grid-row: 2; }
 .home-top { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .clock { display: grid; margin: 0; text-align: right; white-space: nowrap; }
 .clock-time {

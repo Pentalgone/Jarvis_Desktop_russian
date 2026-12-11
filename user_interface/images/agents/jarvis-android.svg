@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 760" role="img" aria-labelledby="title desc">
+<title id="title">Pentalgone JARVIS — оригинальный андроид</title>
+<desc id="desc">Серебристый человекоподобный андроид с графитовыми деталями и голубой оптикой на тёмном технологичном фоне.</desc>
+<defs>
+ <linearGradient id="bg" x2="0.9" y2="1"><stop stop-color="#142536"/><stop offset=".52" stop-color="#09131f"/><stop offset="1" stop-color="#030810"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#1b8bb7" stop-opacity=".38"/><stop offset="1" stop-color="#0a1a29" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0f5f8"/><stop offset=".3" stop-color="#aebdca"/><stop offset=".68" stop-color="#e0e8ed"/><stop offset="1" stop-color="#718494"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8e6ef"/><stop offset=".48" stop-color="#71899c"/><stop offset="1" stop-color="#273b4d"/></linearGradient>
+ <linearGradient id="graphite" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#536476"/><stop offset=".45" stop-color="#1b2734"/><stop offset="1" stop-color="#080f18"/></linearGradient>
+ <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#edf3f6"/><stop offset=".55" stop-color="#a9bac7"/><stop offset="1" stop-color="#718594"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d4fbff"/><stop offset=".35" stop-color="#67e4ff"/><stop offset="1" stop-color="#1386bb"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="640" height="760" rx="38" fill="url(#bg)"/>
+<ellipse cx="320" cy="320" rx="270" ry="300" fill="url(#halo)"/>
+<g fill="none" stroke="#55c9ef" stroke-opacity=".22">
+ <path d="M32 190h76l20-20h64M608 190h-76l-20-20h-64M32 560h88l24 24h66M608 560h-88l-24 24h-66"/>
+ <circle cx="320" cy="325" r="248" stroke-dasharray="2 13"/><circle cx="320" cy="325" r="224" stroke-opacity=".13"/>
+</g>
+<ellipse cx="320" cy="692" rx="210" ry="28" fill="#000" opacity=".7" filter="url(#shadow)"/>
+<!-- torso and shoulders -->
+<path d="M96 760c10-111 34-181 109-218 40-20 78-29 115-29s75 9 115 29c75 37 99 107 109 218z" fill="url(#graphite)" stroke="#5d778b" stroke-width="4"/>
+<path d="M132 760c13-96 42-156 105-183l83 42 83-42c63 27 92 87 105 183z" fill="url(#ceramic)" stroke="#8197a8" stroke-width="4"/>
+<path d="M236 552l84 35 84-35-20 75-64 38-64-38z" fill="url(#graphite)" stroke="#8ba2b4" stroke-width="4"/>
+<path d="M271 575h98l-13 58h-72z" fill="#0b1722" stroke="#8da9bb" stroke-width="3"/>
+<path d="M320 584v39" stroke="url(#cyan)" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M154 625l71-30 20 24-50 47-55-12zM486 625l-71-30-20 24 50 47 55-12z" fill="url(#edge)" stroke="#c1d1dc" stroke-opacity=".6" stroke-width="3"/>
+<!-- neck -->
+<path d="M270 467h100l-8 108-42 30-42-30z" fill="url(#graphite)" stroke="#a3b6c5" stroke-width="4"/>
+<path d="M285 487h70v73l-35 22-35-22z" fill="url(#edge)"/>
+<path d="M270 493h100M275 508h90" stroke="#5e7a8d" stroke-width="5"/>
+<!-- head silhouette -->
+<path d="M207 222q8-106 113-126 108 12 113 126l-12 155q-8 100-101 132-93-32-101-132z" fill="url(#graphite)" stroke="#9eb2c1" stroke-width="5"/>
+<path d="M224 220q5-91 96-103 91 12 96 103l-12 151q-8 82-84 112-76-30-84-112z" fill="url(#ceramic)" stroke="#d7e3eb" stroke-width="3"/>
+<!-- crown cap -->
+<path d="M207 246q-4-120 113-150 117 30 113 150l-32-29-81-18-81 18z" fill="url(#graphite)" stroke="#8da3b4" stroke-width="4"/>
+<path d="M235 175q37-48 85-54 48 6 85 54" fill="none" stroke="#dce8ef" stroke-opacity=".6" stroke-width="5"/>
+<path d="M265 137q55-29 110 0" fill="none" stroke="#55d9ff" stroke-width="3" opacity=".7"/>
+<!-- temples and ears -->
+<path d="M207 275l-28 25 7 76 35 20 9-91zM433 275l28 25-7 76-35 20-9-91z" fill="url(#graphite)" stroke="#9eb2c1" stroke-width="4"/>
+<path d="M192 316l25 9M448 316l-25 9" stroke="#65dfff" stroke-width="5" filter="url(#glow)"/>
+<!-- eye sockets and optics -->
+<path d="M238 285q35-33 75-4l-7 39q-37 18-68-5zM402 285q-35-33-75-4l7 39q37 18 68-5z" fill="#101a26" stroke="#536b7d" stroke-width="4"/>
+<path d="M251 298q25-18 50 0l-5 12q-23 13-43 0zM389 298q-25-18-50 0l5 12q23 13 43 0z" fill="url(#cyan)" filter="url(#glow)"/>
+<path d="M261 300h31M379 300h-31" stroke="#e5fcff" stroke-width="3" stroke-linecap="round"/>
+<!-- brow plates -->
+<path d="M236 274q36-29 79-7M404 274q-36-29-79-7" fill="none" stroke="#263b4c" stroke-width="13" stroke-linecap="round"/>
+<!-- nose and lower face -->
+<path d="M320 307l-17 73 17 17 17-17z" fill="url(#face)" stroke="#8095a5" stroke-width="3"/>
+<path d="M286 403q34 15 68 0" fill="none" stroke="#344b5d" stroke-width="6" stroke-linecap="round"/>
+<path d="M280 417q40 23 80 0" fill="none" stroke="#e1edf3" stroke-opacity=".55" stroke-width="3"/>
+<path d="M244 355l19 55 42 32M396 355l-19 55-42 32" fill="none" stroke="#718a9c" stroke-width="4"/>
+<path d="M320 443v27" stroke="#54d7ff" stroke-width="4" opacity=".85" filter="url(#glow)"/>
+<!-- chin and side insets -->
+<path d="M274 455q46 39 92 0l-12 34-34 20-34-20z" fill="url(#graphite)" stroke="#8299aa" stroke-width="3"/>
+<path d="M245 393l-11 38 22 21M395 393l11 38-22 21" fill="none" stroke="#d8e4eb" stroke-width="4"/>
+<!-- subtle brand mark -->
+<path d="M304 680h32" stroke="#65dfff" stroke-width="4" stroke-linecap="round"/>
+<text x="320" y="725" fill="#a9c2d2" font-family="Segoe UI,Arial,sans-serif" font-size="16" letter-spacing="5" text-anchor="middle">PENTALGONE  /  JARVIS</text>
+</svg>

@@ -14,5 +14,7 @@ export function showPortrait(image, id) {
   (image.closest(".agent-card") ?? image).style.setProperty("--agent", color);
   image.onerror = () => { image.hidden = true; };
   image.onload = () => { image.hidden = false; };
-  image.src = `images/agents/${encodeURIComponent(id)}.webp`;
+  image.src = id === "recordings"
+    ? "images/agents/jarvis-android.svg"
+    : `images/agents/${encodeURIComponent(id)}.webp`;
 }
